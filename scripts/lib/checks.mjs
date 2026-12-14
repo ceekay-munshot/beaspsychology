@@ -204,10 +204,10 @@ export function trafficLight(d, c, market) {
   let label, text;
   if (score >= GREEN_AT) {
     label = 'green';
-    text = d.side === 'Buy' ? 'Smart buy' : 'Sold high';
+    text = d.side === 'Buy' ? 'Well-timed buy' : 'Well-timed sell';
   } else if (score <= RED_AT) {
     label = 'red';
-    text = d.side === 'Buy' ? 'Chased the rally' : 'Panic sell';
+    text = d.side === 'Buy' ? 'Poorly timed buy' : 'Poorly timed sell';
   } else {
     label = 'amber';
     text = 'Mixed';

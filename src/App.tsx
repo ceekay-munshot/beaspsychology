@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { CalendarCheck, RefreshCcw } from 'lucide-react';
 import { useAppData } from './lib/data';
 import { useAppState } from './lib/state';
@@ -9,16 +9,19 @@ import { Header } from './components/Header';
 import { ControlBar } from './components/ControlBar';
 import { Tabs, SubTabs } from './components/ui/Tabs';
 import { Pill } from './components/ui/Card';
-import { PageSkeleton, ErrorState, ComingSoon } from './components/ui/States';
-import ByMonth from './tabs/checklist/ByMonth';
-import BuysVsSells from './tabs/checklist/BuysVsSells';
-import StockByStock from './tabs/timing/StockByStock';
-import BuyTheDip from './tabs/timing/BuyTheDip';
-import WhatNext from './tabs/timing/WhatNext';
-import MarketTrend from './tabs/mood/MarketTrend';
-import FearMeter from './tabs/mood/FearMeter';
-import MoneyInOut from './tabs/mood/MoneyInOut';
-import Health from './tabs/Health';
+import { PageSkeleton, ErrorState } from './components/ui/States';
+const ByMonth = lazy(() => import('./tabs/checklist/ByMonth'));
+const BuysVsSells = lazy(() => import('./tabs/checklist/BuysVsSells'));
+const StockByStock = lazy(() => import('./tabs/timing/StockByStock'));
+const BuyTheDip = lazy(() => import('./tabs/timing/BuyTheDip'));
+const WhatNext = lazy(() => import('./tabs/timing/WhatNext'));
+const MarketTrend = lazy(() => import('./tabs/mood/MarketTrend'));
+const FearMeter = lazy(() => import('./tabs/mood/FearMeter'));
+const MoneyInOut = lazy(() => import('./tabs/mood/MoneyInOut'));
+const ThemeTimeline = lazy(() => import('./tabs/cycles/ThemeTimeline'));
+const MainOrSide = lazy(() => import('./tabs/cycles/MainOrSide'));
+const TradeBook = lazy(() => import('./tabs/book/TradeBook'));
+const Health = lazy(() => import('./tabs/Health'));
 import type { AppData } from './lib/types';
 
 export default function App() {
@@ -33,7 +36,7 @@ export default function App() {
       <div className="sticky top-0 z-40" data-sticky-header>
         <Header meta={data?.meta} />
         {route.tab !== 'health' && (
-          <div className="border-b border-black/[0.06] bg-canvas/95 backdrop-blur">
+          <div className="border-b border-black/[0.06] bg-canvas">
             <div className="mx-auto max-w-page px-4 sm:px-6">
               <ControlBar years={years} />
               <Tabs tabs={NAV.map((n) => ({ key: n.key, label: n.label, icon: n.icon, color: n.color }))} active={route.tab} onChange={(k) => navigate(k)} />
@@ -70,9 +73,9 @@ export default function App() {
 
 function View({ data }: { data: AppData }) {
   const { route } = useAppState();
-  if (route.tab === 'health') return <Health data={data} />;
-  const key = `${route.tab}/${route.sub}`;
+  const key = route.tab === 'health' ? 'health' : `${route.tab}/${route.sub}`;
   const views: Record<string, JSX.Element> = {
+    health: <Health data={data} />,
     'checklist/buys-sells': <BuysVsSells data={data} />,
     'checklist/month': <ByMonth data={data} />,
     'timing/stock': <StockByStock data={data} />,
@@ -81,9 +84,13 @@ function View({ data }: { data: AppData }) {
     'mood/trend': <MarketTrend data={data} />,
     'mood/fear': <FearMeter data={data} />,
     'mood/money': <MoneyInOut data={data} />,
+    'cycles/timeline': <ThemeTimeline data={data} />,
+    'cycles/role': <MainOrSide data={data} />,
+    'book/null': <TradeBook data={data} />,
   };
-  if (views[key]) return <div key={key}>{views[key]}</div>;
-  const tab = NAV.find((n) => n.key === route.tab)!;
-  const sub = tab.subs.find((s) => s.key === route.sub);
-  return <ComingSoon key={`${route.tab}/${route.sub}`} icon={sub?.icon ?? tab.icon} title={sub?.label ?? tab.label} color={tab.color} />;
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <div key={key}>{views[key] ?? views['checklist/buys-sells']}</div>
+    </Suspense>
+  );
 }

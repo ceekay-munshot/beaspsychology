@@ -40,14 +40,20 @@ function parseHash(hash: string): { route: Route; params: Record<string, string>
   return { route: normaliseRoute(tab, sub), params };
 }
 
-function buildHash(route: Route, f: Filters): string {
+const FILTER_KEYS = Object.keys(DEFAULT_FILTERS) as (keyof Filters)[];
+/** View-specific URL params (e.g. Trade Book search and filters): everything that is not a global control. */
+export type Extra = Record<string, string>;
+const extraOf = (params: Record<string, string>): Extra => Object.fromEntries(Object.entries(params).filter(([k]) => !FILTER_KEYS.includes(k as keyof Filters)));
+
+function buildHash(route: Route, f: Filters, extra: Extra = {}): string {
   const path = route.sub ? `/${route.tab}/${route.sub}` : `/${route.tab}`;
   if (route.tab === 'health') return `#${path}`;
   const q = new URLSearchParams();
   // only non-default values, so links stay short
-  (Object.keys(DEFAULT_FILTERS) as (keyof Filters)[]).forEach((k) => {
+  FILTER_KEYS.forEach((k) => {
     if (f[k] !== DEFAULT_FILTERS[k]) q.set(k, String(f[k]));
   });
+  for (const [k, v] of Object.entries(extra)) if (v) q.set(k, v);
   const qs = q.toString();
   return `#${path}${qs ? `?${qs}` : ''}`;
 }
@@ -64,30 +70,36 @@ interface Ctx {
   filters: Filters;
   setFilter: <K extends keyof Filters>(k: K, v: Filters[K]) => void;
   route: Route;
-  navigate: (tab: string, sub?: string | null) => void;
+  navigate: (tab: string, sub?: string | null, extra?: Extra) => void;
+  /** view-specific URL params for the current route */
+  extra: Extra;
+  setExtra: (e: Extra) => void;
 }
 const StateCtx = createContext<Ctx | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const initial = useMemo(() => {
     const { route, params } = parseHash(location.hash);
-    return { route, filters: sanitize(params, readStored()) };
+    return { route, filters: sanitize(params, readStored()), extra: extraOf(params) };
   }, []);
   const [route, setRoute] = useState<Route>(initial.route);
+  const [extra, setExtraState] = useState<Extra>(initial.extra);
+  const extraRef = useRef(extra);
+  extraRef.current = extra;
   const [filters, setFilters] = useState<Filters>(initial.filters);
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
 
   // state → URL + localStorage
   useEffect(() => {
-    const next = buildHash(route, filters);
+    const next = buildHash(route, filters, extra);
     if (location.hash !== next) history.replaceState(null, '', next);
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(filters));
     } catch {
       /* private mode */
     }
-  }, [route, filters]);
+  }, [route, filters, extra]);
 
   // URL → state (back/forward, pasted links)
   useEffect(() => {
@@ -95,22 +107,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const { route: r, params } = parseHash(location.hash);
       setRoute((cur) => (cur.tab === r.tab && cur.sub === r.sub ? cur : r));
       if (Object.keys(params).length) setFilters((cur) => sanitize(params, cur));
+      setExtraState(extraOf(params));
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   const setFilter = useCallback(<K extends keyof Filters>(k: K, v: Filters[K]) => setFilters((f) => ({ ...f, [k]: v })), []);
-  const navigate = useCallback((tab: string, sub?: string | null) => {
+  const navigate = useCallback((tab: string, sub?: string | null, ex: Extra = {}) => {
     const r = normaliseRoute(tab, sub ?? undefined);
     // push a history entry for tab changes so Back works
-    const next = buildHash(r, filtersRef.current);
+    const next = buildHash(r, filtersRef.current, ex);
     if (location.hash !== next) history.pushState(null, '', next);
     setRoute(r);
+    setExtraState(ex);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+  const setExtra = useCallback((e: Extra) => {
+    // only touch state when something really changed (avoids render loops)
+    const a = JSON.stringify(extraRef.current);
+    const b = JSON.stringify(e);
+    if (a !== b) setExtraState(e);
+  }, []);
 
-  const value = useMemo(() => ({ filters, setFilter, route, navigate }), [filters, setFilter, route, navigate]);
+  const value = useMemo(() => ({ filters, setFilter, route, navigate, extra, setExtra }), [filters, setFilter, route, navigate, extra, setExtra]);
   return <StateCtx.Provider value={value}>{children}</StateCtx.Provider>;
 }
 

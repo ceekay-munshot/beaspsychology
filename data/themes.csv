@@ -1,37 +1,37 @@
 symbol,company,sector,theme,role,why,official_index,peers,checked_by_human
-360ONE,360 ONE WAM,,,,,,,no
-ARVINDFASN,Arvind Fashions,,,,,,,no
-ASTRAL,Astral,,,,,,,no
-CMSINFO,CMS Info Systems,,,,,,,no
-CREDITACC,CreditAccess Grameen,,,,,,,no
-CSBBANK,CSB Bank,,,,,,,no
-CUB,City Union Bank,,,,,,,no
-DIGITIDE,Digitide Solutions,,,,,,,no
-E2E,E2E Networks,,,,,,,no
-ENDURANCE,Endurance Technologies,,,,,,,no
-ENTERO,Entero Healthcare,,,,,,,no
-EUREKAFORB,Eureka Forbes,,,,,,,no
-GLOBUSSPR,Globus Spirits,,,,,,,no
-HDFCLIFE,HDFC Life,,,,,,,no
-ICICIBANK,ICICI Bank,,,,,,,no
-ICRA,ICRA,,,,,,,no
-INDUSINDBK,IndusInd Bank,,,,,,,no
-KIMS,KIMS Hospitals,,,,,,,no
-LANDMARK,Landmark Cars,,,,,,,no
-MANKIND,Mankind Pharma,,,,,,,no
-NAUKRI,Info Edge (Naukri),,,,,,,no
-PDSL,PDS,,,,,,,no
-PERMAGN,Permanent Magnets,,,,,,,no
-POLYCAB,Polycab,,,,,,,no
-POLYMED,Poly Medicure,,,,,,,no
-PVRINOX,PVR INOX,,,,,,,no
-QUESS,Quess Corp,,,,,,,no
-RELAXO,Relaxo Footwears,,,,,,,no
-RELIGARE,Religare Enterprises,,,,,,,no
-SAFARI,Safari Industries,,,,,,,no
-SAMHI,SAMHI Hotels,,,,,,,no
-SBFC,SBFC Finance,,,,,,,no
-TCS,TCS,,,,,,,no
-TIINDIA,Tube Investments,,,,,,,no
-VIPIND,VIP Industries,,,,,,,no
-ZENSARTECH,Zensar Technologies,,,,,,,no
+360ONE,360 ONE WAM,Wealth Management,"Wealth, insurance & markets",Main player,Leading wealth manager for rich families and their funds,finserv,NUVAMA;ANANDRATHI;MOTILALOFS;CDSL;CAMS;SBILIFE;MFSL;CRISIL,no
+ARVINDFASN,Arvind Fashions,Apparel Brands,Consumer brands,Main player,"Owns US Polo, Arrow and other clothing brands in India",consumption,TRENT;PAGEIND;BATAINDIA;METROBRAND;ABFRL;RADICO;UNITDSPR;TI,no
+ASTRAL,Astral,Pipes,Housing & home products,Main player,Leading maker of plastic pipes and adhesives for homes,realty,SUPREMEIND;PRINCEPIPE;FINPIPE;KAJARIACER;CERA;CROMPTON;WHIRLPOOL;VGUARD,no
+CMSINFO,CMS Info Systems,Cash Management,Staffing & outsourcing,Side player,Runs cash logistics and ATM services for banks,,TEAMLEASE;SIS;FSL;ECLERX;BLS;RADIANTCMS,no
+CREDITACC,CreditAccess Grameen,Microfinance,Small loans & microfinance,Main player,India's largest microfinance lender to rural women borrowers,finserv,SPANDANA;UJJIVANSFB;EQUITASBNK;FIVESTAR;MUTHOOTFIN;MANAPPURAM;AAVAS;HOMEFIRST,no
+CSBBANK,CSB Bank,Private Banks,Private banks,Side player,Smaller Kerala bank growing gold loans and retail lending,bank,HDFCBANK;AXISBANK;KOTAKBANK;FEDERALBNK;RBLBANK;KARURVYSYA;DCBBANK;SOUTHBANK,no
+CUB,City Union Bank,Private Banks,Private banks,Side player,Old private bank lending to small businesses in South India,bank,HDFCBANK;AXISBANK;KOTAKBANK;FEDERALBNK;RBLBANK;KARURVYSYA;DCBBANK;SOUTHBANK,no
+DIGITIDE,Digitide Solutions,Business Process,Staffing & outsourcing,Side player,Call-centre and back-office arm demerged from Quess in 2025,,TEAMLEASE;SIS;FSL;ECLERX;BLS;RADIANTCMS,no
+E2E,E2E Networks,Cloud Computing,Data centers & AI cloud,Main player,Rents GPU cloud servers to Indian AI companies,,NETWEB;ANANTRAJ;RAILTEL;TECHNOE;KEI;APARINDS;BLUESTARCO;CGPOWER,no
+ENDURANCE,Endurance Technologies,Auto Parts,Autos & auto parts,Side player,Supplies brakes and suspension parts to two-wheeler makers,auto,MARUTI;TVSMOTOR;EICHERMOT;BAJAJ-AUTO;SONACOMS;UNOMINDA;BOSCHLTD;MOTHERSON,no
+ENTERO,Entero Healthcare,Pharma Distribution,Hospitals & healthcare,Side player,Distributes medicines to chemists and hospitals across India,pharma,APOLLOHOSP;MAXHEALTH;FORTIS;NH;MEDANTA;SUNPHARMA;CIPLA;LALPATHLAB,no
+EUREKAFORB,Eureka Forbes,Home Appliances,Housing & home products,Side player,Water purifier and vacuum cleaner brand for homes,realty,SUPREMEIND;PRINCEPIPE;FINPIPE;KAJARIACER;CERA;CROMPTON;WHIRLPOOL;VGUARD,no
+GLOBUSSPR,Globus Spirits,Spirits & Ethanol,Consumer brands,Side player,Makes grain alcohol and low-price liquor brands,consumption,TRENT;PAGEIND;BATAINDIA;METROBRAND;ABFRL;RADICO;UNITDSPR;TI,no
+HDFCLIFE,HDFC Life,Life Insurance,"Wealth, insurance & markets",Main player,Large private life insurer selling through bank branches,finserv,NUVAMA;ANANDRATHI;MOTILALOFS;CDSL;CAMS;SBILIFE;MFSL;CRISIL,no
+ICICIBANK,ICICI Bank,Private Banks,Private banks,Main player,One of the two largest private banks in India,bank,HDFCBANK;AXISBANK;KOTAKBANK;FEDERALBNK;RBLBANK;KARURVYSYA;DCBBANK;SOUTHBANK,no
+ICRA,ICRA,Credit Ratings,"Wealth, insurance & markets",Side player,Credit rating agency that earns more when markets raise money,finserv,NUVAMA;ANANDRATHI;MOTILALOFS;CDSL;CAMS;SBILIFE;MFSL;CRISIL,no
+INDUSINDBK,IndusInd Bank,Private Banks,Private banks,Main player,Large private bank strong in vehicle and consumer loans,bank,HDFCBANK;AXISBANK;KOTAKBANK;FEDERALBNK;RBLBANK;KARURVYSYA;DCBBANK;SOUTHBANK,no
+KIMS,KIMS Hospitals,Hospitals,Hospitals & healthcare,Main player,Runs large hospitals in Andhra Pradesh and Telangana,pharma,APOLLOHOSP;MAXHEALTH;FORTIS;NH;MEDANTA;SUNPHARMA;CIPLA;LALPATHLAB,no
+LANDMARK,Landmark Cars,Car Dealers,Autos & auto parts,Side player,Sells and services luxury and mass-market cars,auto,MARUTI;TVSMOTOR;EICHERMOT;BAJAJ-AUTO;SONACOMS;UNOMINDA;BOSCHLTD;MOTHERSON,no
+MANKIND,Mankind Pharma,Pharmaceuticals,Hospitals & healthcare,Main player,Big Indian medicine brand maker selling to small towns,pharma,APOLLOHOSP;MAXHEALTH;FORTIS;NH;MEDANTA;SUNPHARMA;CIPLA;LALPATHLAB,no
+NAUKRI,Info Edge (Naukri),Internet Platforms,IT & internet,Main player,Runs Naukri jobs site and holds stakes in internet startups,it,INFY;HCLTECH;WIPRO;PERSISTENT;COFORGE;INDIAMART;NYKAA;JUSTDIAL,no
+PDSL,PDS,Apparel Sourcing,Consumer brands,Side player,Designs and sources clothes for global fashion retailers,consumption,TRENT;PAGEIND;BATAINDIA;METROBRAND;ABFRL;RADICO;UNITDSPR;TI,no
+PERMAGN,Permanent Magnets,Electronic Components,Electronics manufacturing,Side player,"Makes small magnetic parts for meters, cars and electronics",,DIXON;KAYNES;SYRMA;AMBER;PGEL;AVALON,no
+POLYCAB,Polycab,Wires & Cables,Data centers & AI cloud,Side player,Biggest maker of wires and cables that power new buildings,,NETWEB;ANANTRAJ;RAILTEL;TECHNOE;KEI;APARINDS;BLUESTARCO;CGPOWER,no
+POLYMED,Poly Medicure,Medical Devices,Hospitals & healthcare,Side player,"Makes needles, catheters and other hospital disposables",pharma,APOLLOHOSP;MAXHEALTH;FORTIS;NH;MEDANTA;SUNPHARMA;CIPLA;LALPATHLAB,no
+PVRINOX,PVR INOX,Cinemas,Travel & leisure,Main player,"India's largest cinema chain, a bet on going out",consumption,INDHOTEL;LEMONTREE;CHALET;EIHOTEL;INDIGO;IRCTC;THOMASCOOK;EASEMYTRIP,no
+QUESS,Quess Corp,Staffing,Staffing & outsourcing,Main player,India's largest private staffing company,,TEAMLEASE;SIS;FSL;ECLERX;BLS;RADIANTCMS,no
+RELAXO,Relaxo Footwears,Footwear,Consumer brands,Main player,Large maker of everyday low-price footwear,consumption,TRENT;PAGEIND;BATAINDIA;METROBRAND;ABFRL;RADICO;UNITDSPR;TI,no
+RELIGARE,Religare Enterprises,Financial Services,"Wealth, insurance & markets",Side player,"Owns a health insurer, broking and small lending arms",finserv,NUVAMA;ANANDRATHI;MOTILALOFS;CDSL;CAMS;SBILIFE;MFSL;CRISIL,no
+SAFARI,Safari Industries,Luggage,Travel & leisure,Side player,Luggage maker that gains when more people travel,consumption,INDHOTEL;LEMONTREE;CHALET;EIHOTEL;INDIGO;IRCTC;THOMASCOOK;EASEMYTRIP,no
+SAMHI,SAMHI Hotels,Hotels,Travel & leisure,Main player,Owns business hotels run under global hotel brands,consumption,INDHOTEL;LEMONTREE;CHALET;EIHOTEL;INDIGO;IRCTC;THOMASCOOK;EASEMYTRIP,no
+SBFC,SBFC Finance,Small Business Loans,Small loans & microfinance,Side player,Lends small business and gold loans to smaller towns,finserv,SPANDANA;UJJIVANSFB;EQUITASBNK;FIVESTAR;MUTHOOTFIN;MANAPPURAM;AAVAS;HOMEFIRST,no
+TCS,TCS,IT Services,IT & internet,Main player,India's largest IT services exporter,it,INFY;HCLTECH;WIPRO;PERSISTENT;COFORGE;INDIAMART;NYKAA;JUSTDIAL,no
+TIINDIA,Tube Investments,Auto & Engineering,Autos & auto parts,Side player,"Murugappa group maker of car parts, cycles and electric vehicles",auto,MARUTI;TVSMOTOR;EICHERMOT;BAJAJ-AUTO;SONACOMS;UNOMINDA;BOSCHLTD;MOTHERSON,no
+VIPIND,VIP Industries,Luggage,Travel & leisure,Side player,Older luggage brand that gains when more people travel,consumption,INDHOTEL;LEMONTREE;CHALET;EIHOTEL;INDIGO;IRCTC;THOMASCOOK;EASEMYTRIP,no
+ZENSARTECH,Zensar Technologies,IT Services,IT & internet,Side player,Mid-size IT services firm in the RPG group,it,INFY;HCLTECH;WIPRO;PERSISTENT;COFORGE;INDIAMART;NYKAA;JUSTDIAL,no

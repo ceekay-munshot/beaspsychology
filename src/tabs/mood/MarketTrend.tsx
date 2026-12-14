@@ -117,7 +117,7 @@ export default function MarketTrend({ data }: { data: AppData }) {
         { label: isCount ? 'Share' : 'Share (by amount)', value: pct1(sh.pct) },
         { label: 'Normal day', value: pct1(normal), color: C.ink },
       ],
-      note: smart ? plainLine(side, sh.pct, normal, r.key === 'fell' ? 'the market had fallen (smart)' : 'the market had risen (smart)') : plainLine(side, sh.pct, normal, `the market had ${r.key === 'fell' ? 'fallen' : 'risen'}`),
+      note: smart ? plainLine(side, sh.pct, normal, r.key === 'fell' ? 'the market had fallen (well-timed)' : 'the market had risen (well-timed)') : plainLine(side, sh.pct, normal, `the market had ${r.key === 'fell' ? 'fallen' : 'risen'}`),
     };
   };
 
@@ -129,7 +129,7 @@ export default function MarketTrend({ data }: { data: AppData }) {
         <EChart option={option.option} height={option.height} ariaLabel="Market level with monthly buys and sells" />
       </Card>
       <Card>
-        <CardHeader icon={Scale} title="Did we buy after falls and sell after rises?" subtitle="Bright bars = the smart move · dark tick = normal day" accent={C.vix} />
+        <CardHeader icon={Scale} title="Did we buy after falls and sell after rises?" subtitle="Bright bars = the well-timed move · dark tick = normal day" accent={C.vix} />
         <Butterfly rows={rows} max={100} fmt={pct0} tip={tip} compact height={narrow ? 150 : 140} ariaLabel="Buys after market falls and sells after market rises" />
       </Card>
     </div>

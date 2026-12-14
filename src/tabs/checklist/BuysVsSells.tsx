@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Scale, ShoppingBag, HandCoins, Sparkles, TrafficCone } from 'lucide-react';
 import type { AppData, Trade } from '../../lib/types';
-import { useFilteredTrades } from '../../lib/state';
+import { useAppState, useFilteredTrades } from '../../lib/state';
 import { C, VERDICT_COLOR } from '../../lib/palette';
 import { money, num, pct0, pct1 } from '../../lib/format';
 import { CHECK_ROWS, plainLine } from '../../lib/checklist';
@@ -17,12 +17,13 @@ import type { TipContent } from '../../components/charts/ChartBase';
 
 type Mode = 'pct' | 'abs';
 
-const BUY_LABELS = ['Smart buy', 'Mixed', 'Chased the rally', 'Not enough data', 'Bought before listing (IPO)'] as const;
-const SELL_LABELS = ['Sold high', 'Mixed', 'Panic sell', 'Not enough data'] as const;
+const BUY_LABELS = ['Well-timed buy', 'Mixed', 'Poorly timed buy', 'Not enough data', 'Bought before listing (IPO)'] as const;
+const SELL_LABELS = ['Well-timed sell', 'Mixed', 'Poorly timed sell', 'Not enough data'] as const;
 const SHORT: Record<string, string> = { 'Bought before listing (IPO)': 'Bought before listing' };
 
 export default function BuysVsSells({ data }: { data: AppData }) {
   const { trades, filters, amountOf } = useFilteredTrades(data.trades);
+  const { navigate } = useAppState();
   const [mode, setMode] = useState<Mode>('pct');
   const [drawer, setDrawer] = useState<{ side: 'Buy' | 'Sell'; label: string } | null>(null);
   const m = filters.market;
@@ -97,12 +98,12 @@ export default function BuysVsSells({ data }: { data: AppData }) {
     const seg = (list: Trade[], labels: readonly string[]): Segment[] =>
       labels
         .map((l) => ({ key: l, label: SHORT[l] ?? l, value: list.filter((t) => t.label[m].text === l).reduce((a, t) => a + weight(t), 0), color: VERDICT_COLOR[l as keyof typeof VERDICT_COLOR] }))
-        .filter((s) => s.value > 0 || ['Smart buy', 'Mixed', 'Chased the rally', 'Sold high', 'Panic sell'].includes(s.key));
+        .filter((s) => s.value > 0 || ['Well-timed buy', 'Mixed', 'Poorly timed buy', 'Well-timed sell', 'Poorly timed sell'].includes(s.key));
     return { buy: seg(buys, BUY_LABELS), sell: seg(sells, SELL_LABELS) };
   }, [buys, sells, m, weight]);
   const smartPct = useMemo(() => {
     const tot = lights.buy.reduce((a, s) => a + s.value, 0);
-    const g = lights.buy.find((s) => s.key === 'Smart buy')?.value ?? 0;
+    const g = lights.buy.find((s) => s.key === 'Well-timed buy')?.value ?? 0;
     return tot ? (g / tot) * 100 : null;
   }, [lights]);
 
@@ -127,7 +128,7 @@ export default function BuysVsSells({ data }: { data: AppData }) {
       <ChipStrip>
         <Chip icon={ShoppingBag} value={isCount ? num(buys.length) : money(buys.reduce((a, t) => a + amountOf(t), 0), filters.ccy)} label={isCount ? 'buys' : 'bought'} color={C.buy} />
         <Chip icon={HandCoins} value={isCount ? num(sells.length) : money(sells.reduce((a, t) => a + amountOf(t), 0), filters.ccy)} label={isCount ? 'sells' : 'sold'} color={C.sell} />
-        <Chip icon={Sparkles} value={pct0(smartPct)} label="smart buys" color={C.smart} />
+        <Chip icon={Sparkles} value={pct0(smartPct)} label="well-timed buys" color={C.smart} />
       </ChipStrip>
 
       <Card className="mb-4">
@@ -165,10 +166,25 @@ export default function BuysVsSells({ data }: { data: AppData }) {
         title={drawer ? `${drawer.label} · ${drawerTrades.length} ${drawer.side === 'Buy' ? 'buys' : 'sells'}` : ''}
         subtitle="✓ good signs met · ✗ good signs missed"
       >
-        <TradeList trades={drawerTrades} market={m} ccy={filters.ccy} />
+        {drawer && (
+          <button
+            onClick={() => navigate('book', null, bookLink(drawer.side, drawer.label))}
+            className="mb-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-black/10 bg-white text-ctl font-semibold text-brand shadow-sm hover:border-brand/40"
+          >
+            Open these trades in the Trade Book →
+          </button>
+        )}
+        <TradeList trades={drawerTrades} market={m} ccy={filters.ccy} onOpen={(t) => navigate('book', null, { q: t.name, open: t.id })} />
       </Drawer>
     </div>
   );
+}
+
+/** Trade Book filters for a traffic-light segment. */
+function bookLink(side: 'Buy' | 'Sell', label: string): Record<string, string> {
+  if (label === 'Bought before listing (IPO)') return { side, label: 'na', tag: 'ipo' };
+  const kind = label.startsWith('Well-timed') ? 'well' : label.startsWith('Poorly') ? 'poor' : label === 'Mixed' ? 'mixed' : 'na';
+  return { side, label: kind };
 }
 
 function niceMax(v: number): number {

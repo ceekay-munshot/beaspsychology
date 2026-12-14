@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { FastForward, ShoppingBag, HandCoins, Hourglass, Trophy } from 'lucide-react';
 import type { AppData, HorizonKey, Trade } from '../../lib/types';
-import { useFilteredTrades } from '../../lib/state';
+import { useAppState, useFilteredTrades } from '../../lib/state';
 import { C, X } from '../../lib/palette';
 import { dateLabel, money, moneyAxis, num, pct1 } from '../../lib/format';
 import { inTen, signed, weightedMedian } from '../../lib/metrics';
@@ -23,6 +23,7 @@ const BUCKETS = [
 
 export default function WhatNext({ data }: { data: AppData }) {
   const { trades, filters, amountOf } = useFilteredTrades(data.trades);
+  const { navigate } = useAppState();
   const [h, setH] = useState<HorizonKey>('6m');
   const [table, setTable] = useState<'buys' | 'sells'>('buys');
   const m = filters.market;
@@ -127,16 +128,28 @@ export default function WhatNext({ data }: { data: AppData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sells, h, w, isCount, filters.ccy]);
 
-  const top = <T,>(list: T[], key: (t: T) => number, dir: 1 | -1) => [...list].sort((a, b) => dir * (key(b) - key(a))).slice(0, 5);
+  // each stock appears once (its single best or worst trade); the rest are counted as "+N more trades"
+  const top = (list: Trade[], key: (t: Trade) => number, dir: 1 | -1) => {
+    const seen = new Set<string>();
+    const out: Trade[] = [];
+    for (const t of [...list].sort((a, b) => dir * (key(b) - key(a)))) {
+      if (seen.has(t.company)) continue;
+      seen.add(t.company);
+      out.push(t);
+      if (out.length === 5) break;
+    }
+    return out;
+  };
+  const moreOf = (list: Trade[], t: Trade) => list.filter((x) => x.company === t.company).length - 1;
   const tables =
     table === 'buys'
       ? [
-          { title: 'Best buys', color: C.smart, rows: top(buys, (t) => beat(t) as number, 1), val: (t: Trade) => beat(t) as number, head: 'Beat market' },
-          { title: 'Worst buys', color: C.risky, rows: top(buys, (t) => beat(t) as number, -1), val: (t: Trade) => beat(t) as number, head: 'Beat market' },
+          { title: 'Best buys', color: C.smart, rows: top(buys, (t) => beat(t) as number, 1), all: buys, val: (t: Trade) => beat(t) as number, head: 'Beat market' },
+          { title: 'Worst buys', color: C.risky, rows: top(buys, (t) => beat(t) as number, -1), all: buys, val: (t: Trade) => beat(t) as number, head: 'Beat market' },
         ]
       : [
-          { title: 'Great sells (fell most after)', color: C.smart, rows: top(sells, (t) => t.checks.after[h]!.stock, -1), val: (t: Trade) => t.checks.after[h]!.stock, head: 'Move after' },
-          { title: 'Sold too early (rose most after)', color: C.risky, rows: top(sells, (t) => t.checks.after[h]!.stock, 1), val: (t: Trade) => t.checks.after[h]!.stock, head: 'Move after' },
+          { title: 'Great sells (fell most after)', color: C.smart, rows: top(sells, (t) => t.checks.after[h]!.stock, -1), all: sells, val: (t: Trade) => t.checks.after[h]!.stock, head: 'Move after' },
+          { title: 'Sold too early (rose most after)', color: C.risky, rows: top(sells, (t) => t.checks.after[h]!.stock, 1), all: sells, val: (t: Trade) => t.checks.after[h]!.stock, head: 'Move after' },
         ];
 
   return (
@@ -217,8 +230,11 @@ export default function WhatNext({ data }: { data: AppData }) {
                 </thead>
                 <tbody>
                   {tb.rows.map((t) => (
-                    <tr key={t.id} className="border-t border-black/[0.05]">
-                      <td className="py-1.5 pr-2 font-semibold text-ink">{t.name}</td>
+                    <tr key={t.id} onClick={() => navigate('book', null, { q: t.name, open: t.id })} title="Open in the Trade Book" className="cursor-pointer border-t border-black/[0.05] transition-colors hover:bg-canvas">
+                      <td className="py-1.5 pr-2">
+                        <div className="font-semibold text-ink">{t.name}</div>
+                        {moreOf(tb.all, t) > 0 && <div className="text-label text-grey">+{moreOf(tb.all, t)} more trade{moreOf(tb.all, t) === 1 ? '' : 's'}</div>}
+                      </td>
                       <td className="tnum whitespace-nowrap py-1.5 pr-2 text-grey">{dateLabel(t.trade_date)}</td>
                       <td className="py-1.5 text-right">
                         <Badge color={tb.color}>{signed(tb.val(t), 0)}</Badge>
