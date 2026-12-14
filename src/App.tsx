@@ -11,6 +11,13 @@ import { Tabs, SubTabs } from './components/ui/Tabs';
 import { Pill } from './components/ui/Card';
 import { PageSkeleton, ErrorState, ComingSoon } from './components/ui/States';
 import ByMonth from './tabs/checklist/ByMonth';
+import BuysVsSells from './tabs/checklist/BuysVsSells';
+import StockByStock from './tabs/timing/StockByStock';
+import BuyTheDip from './tabs/timing/BuyTheDip';
+import WhatNext from './tabs/timing/WhatNext';
+import MarketTrend from './tabs/mood/MarketTrend';
+import FearMeter from './tabs/mood/FearMeter';
+import MoneyInOut from './tabs/mood/MoneyInOut';
 import Health from './tabs/Health';
 import type { AppData } from './lib/types';
 
@@ -23,12 +30,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="sticky top-0 z-40">
+      <div className="sticky top-0 z-40" data-sticky-header>
         <Header meta={data?.meta} />
         {route.tab !== 'health' && (
           <div className="border-b border-black/[0.06] bg-canvas/95 backdrop-blur">
             <div className="mx-auto max-w-page px-4 sm:px-6">
-              <ControlBar years={years} meta={data?.meta} />
+              <ControlBar years={years} />
               <Tabs tabs={NAV.map((n) => ({ key: n.key, label: n.label, icon: n.icon, color: n.color }))} active={route.tab} onChange={(k) => navigate(k)} />
             </div>
           </div>
@@ -64,7 +71,18 @@ export default function App() {
 function View({ data }: { data: AppData }) {
   const { route } = useAppState();
   if (route.tab === 'health') return <Health data={data} />;
-  if (route.tab === 'checklist' && route.sub === 'month') return <ByMonth data={data} />;
+  const key = `${route.tab}/${route.sub}`;
+  const views: Record<string, JSX.Element> = {
+    'checklist/buys-sells': <BuysVsSells data={data} />,
+    'checklist/month': <ByMonth data={data} />,
+    'timing/stock': <StockByStock data={data} />,
+    'timing/dip': <BuyTheDip data={data} />,
+    'timing/next': <WhatNext data={data} />,
+    'mood/trend': <MarketTrend data={data} />,
+    'mood/fear': <FearMeter data={data} />,
+    'mood/money': <MoneyInOut data={data} />,
+  };
+  if (views[key]) return <div key={key}>{views[key]}</div>;
   const tab = NAV.find((n) => n.key === route.tab)!;
   const sub = tab.subs.find((s) => s.key === route.sub);
   return <ComingSoon key={`${route.tab}/${route.sub}`} icon={sub?.icon ?? tab.icon} title={sub?.label ?? tab.label} color={tab.color} />;

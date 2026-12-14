@@ -41,7 +41,7 @@ export function tooltipHtml(t: TipContent): string {
     )
     .join('');
   const note = t.note
-    ? `<p style="margin:6px 0 0;padding-top:6px;border-top:1px dashed rgba(15,23,42,.12);font-size:11px;line-height:14px;font-style:italic;color:${C.grey}">${esc(t.note)}</p>`
+    ? `<p style="margin:6px 0 0;padding-top:6px;border-top:1px dashed rgba(15,23,42,.12);font-size:11px;line-height:14px;font-style:italic;white-space:normal;color:${C.grey}">${esc(t.note)}</p>`
     : '';
   return `<div style="width:${TIP_WIDTH}px;font-family:Rubik,system-ui,sans-serif;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid rgba(15,23,42,.06);box-shadow:0 8px 28px rgba(15,23,42,.16)">
     <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:${color}">
@@ -56,13 +56,16 @@ export function tooltipHtml(t: TipContent): string {
  * Floating tooltip for HTML visuals (tables, heatmaps). Portalled and positioned against the viewport,
  * flipped and clamped so it is never clipped (same idea as ECharts `confine`). x/y are client coordinates.
  */
-export function FloatingTooltip({ tip }: { tip: { x: number; y: number; content: TipContent } | null }) {
+export function FloatingTooltip({ tip, bounds }: { tip: { x: number; y: number; content: TipContent } | null; bounds?: React.RefObject<HTMLElement> }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !tip) return;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    // never rise above the visual's own box (keeps card-header controls uncovered)
+    const header = document.querySelector('[data-sticky-header]')?.getBoundingClientRect().bottom ?? 0;
+    const minTop = Math.max(8, header + 8, bounds?.current ? bounds.current.getBoundingClientRect().top : 0);
     const w = el.offsetWidth || TIP_WIDTH;
     const h = el.offsetHeight;
     let left = tip.x + 16;
@@ -70,7 +73,7 @@ export function FloatingTooltip({ tip }: { tip: { x: number; y: number; content:
     if (left < 8) left = Math.max(8, Math.min(tip.x - w / 2, vw - w - 8));
     let top = tip.y + 16;
     if (top + h > vh - 8) top = tip.y - h - 16;
-    if (top < 8) top = Math.max(8, vh - h - 8);
+    if (top < minTop) top = Math.max(minTop, Math.min(tip.y + 16, vh - h - 8));
     el.style.left = `${left}px`;
     el.style.top = `${top}px`;
     el.style.visibility = 'visible';

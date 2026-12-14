@@ -244,3 +244,23 @@ export interface AppData {
   flows: FlowsFile;
   baseRates: BaseRates;
 }
+
+/** public/data/stocks/{SYMBOL}.json */
+export interface StockFile {
+  symbol: string;
+  name: string;
+  isins: string[];
+  exchange: string;
+  splits: { date: string; ratio: number; text?: string }[];
+  daily: { dates: string[]; close: (number | null)[]; avg100: (number | null)[]; avg200: (number | null)[] };
+  valuation: {
+    basis: { pe: string; pb: string };
+    columns: ['date', 'value', 'avg_3y', 'avg_5y'];
+    pe: [string, number, number | null, number | null][];
+    pb: [string, number, number | null, number | null][];
+    history_from: { pe: string | null; pb: string | null };
+  } | null;
+  decision_ids: string[];
+  normal_day: Record<string, Share> | null;
+  theme: unknown;
+}

@@ -44,4 +44,18 @@ npm run build     # production build into dist/
 | `AWS_REGION` | GitHub Actions **variable** | Bedrock region, e.g. `us-east-1`. |
 | `BEDROCK_MODEL_IDS` | GitHub Actions variable (optional) | Comma list that overrides the model chain. |
 
+## What's in the app
+
+| Tab | Sub-tabs (live) |
+| --- | --- |
+| The Checklist | **Buys vs Sells** (landing view: each notebook check vs a normal day, plus traffic lights) · **By Month** |
+| Timing | **Stock by Stock** · **Buy-the-Dip Meter** · **What Happened Next** |
+| Market Mood | **Market Trend** · **Fear Meter** · **Money In & Out** |
+| Sector Cycles, Trade Book | Phase 3 |
+
+Every view follows the global controls (Year, All trades / Own choices, Count / Amount, ₹ / $, Market).
+Screenshots: `docs/screenshots/phase2/`.
+
 The internal data-health page is at `/#/health` (not linked in the menu).
+
+Deploy note: Cloudflare Workers serves page links through `wrangler.jsonc` (`not_found_handling`). Do not add a `public/_redirects` file.

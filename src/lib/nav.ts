@@ -44,7 +44,7 @@ export const NAV: TabNav[] = [
       { key: 'buys-sells', label: 'Buys vs Sells', icon: Scale },
       { key: 'month', label: 'By Month', icon: CalendarDays },
     ],
-    defaultSub: 'month', // Phase 1: the live view. Switch to 'buys-sells' once it is built.
+    defaultSub: 'buys-sells',
   },
   {
     key: 'timing',
@@ -95,7 +95,7 @@ export interface Route {
   tab: string;
   sub: string | null;
 }
-export const DEFAULT_ROUTE: Route = { tab: 'checklist', sub: 'month' };
+export const DEFAULT_ROUTE: Route = { tab: 'checklist', sub: 'buys-sells' };
 
 export function normaliseRoute(tab: string | undefined, sub: string | undefined | null): Route {
   if (tab === 'health') return { tab: 'health', sub: null };

@@ -7,7 +7,7 @@ export function IconChip({ icon: Icon, color = C.brand, size = 32 }: { icon: Luc
   return (
     <span
       className="grid shrink-0 place-items-center rounded-lg"
-      style={{ width: size, height: size, background: `${color}1A`, color }}
+      style={{ width: size, height: size, background: `linear-gradient(135deg, ${color}33 0%, ${color}0D 100%)`, color, boxShadow: `inset 0 0 0 1px ${color}1F` }}
     >
       <Icon size={Math.round(size * 0.53)} strokeWidth={2.2} />
     </span>
