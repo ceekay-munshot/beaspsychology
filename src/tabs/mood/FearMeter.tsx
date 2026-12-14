@@ -35,6 +35,10 @@ export default function FearMeter({ data }: { data: AppData }) {
     const idx = data.market.dates.findIndex((d) => d >= START);
     const dates = data.market.dates.slice(idx);
     const vix = data.market.vix.close.slice(idx);
+    // axis starts just below the lowest VIX value (rounded to a whole number), steps of 4
+    const vals = vix.filter((x): x is number => x != null);
+    const vixMin = Math.floor(Math.min(...vals)) - 1;
+    const vixMax = vixMin + 4 * Math.ceil((Math.max(...vals) - vixMin) / 4);
     const last = dates[dates.length - 1];
     const months = monthsBetween(START, last);
     const mt = monthlyTrades(trades, w, amountOf);
@@ -67,7 +71,7 @@ export default function FearMeter({ data }: { data: AppData }) {
             note: v != null ? (v > LINE ? 'Above 15 = the market was scared' : '15 or below = the market was calm') : undefined,
           };
         }),
-        yAxis: [{ type: 'value', gridIndex: 0, min: 5, interval: 5 }, frame.yAxisBottom],
+        yAxis: [{ type: 'value', gridIndex: 0, min: vixMin, max: vixMax, interval: 4 }, frame.yAxisBottom],
         series: [
           {
             name: 'India VIX',
@@ -125,7 +129,7 @@ export default function FearMeter({ data }: { data: AppData }) {
         { label: isCount ? 'Share' : 'Share (by amount)', value: pct1(share) },
         { label: 'Normal day', value: pct1(s.key === 'scared' ? normal : normal == null ? null : 100 - normal), color: C.ink },
       ],
-      note: side === 'Buy' ? 'Buying when scared is usually the brave, smart move' : 'Selling when calm (prices high) is usually smart',
+      note: side === 'Buy' ? 'Buying when the market is scared is usually well-timed' : 'Selling when the market is calm is usually well-timed',
     };
   };
 

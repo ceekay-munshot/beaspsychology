@@ -50,8 +50,8 @@ export default function Health({ data }: { data: AppData }) {
     },
     { key: 'price_from', header: 'History starts', sortValue: (r) => r.price_from ?? '', render: (r) => <span className="tnum whitespace-nowrap">{dateLabel(r.price_from)}</span> },
     { key: 'first_trade', header: 'First trade', sortValue: (r) => r.first_trade ?? '', render: (r) => <span className="tnum whitespace-nowrap">{dateLabel(r.first_trade)}</span> },
-    { key: 'pe', header: 'P/E pts', align: 'right', sortValue: (r) => r.pe_points, render: (r) => <span className="tnum">{num(r.pe_points)}</span> },
-    { key: 'pb', header: 'P/B pts', align: 'right', sortValue: (r) => r.pb_points, render: (r) => <span className="tnum">{num(r.pb_points)}</span> },
+    { key: 'pe', header: 'Price tag pts', align: 'right', sortValue: (r) => r.pe_points, render: (r) => <span className="tnum">{num(r.pe_points)}</span> },
+    { key: 'pb', header: 'Price-to-book pts', align: 'right', sortValue: (r) => r.pb_points, render: (r) => <span className="tnum">{num(r.pb_points)}</span> },
     {
       key: 'decisions',
       header: 'Decisions',
@@ -82,7 +82,7 @@ export default function Health({ data }: { data: AppData }) {
         if (r.splits.length) notes.push(`Splits: ${r.splits.join('; ')}`);
         if (r.valuation_basis && r.valuation_basis !== 'consolidated/consolidated') {
           const [pe, pb] = r.valuation_basis.split('/').map((b) => (b.startsWith('standalone (') ? 'standalone, longer history' : b));
-          notes.push(pe === pb ? `Price tags: ${pe}` : `P/E ${pe}; P/B ${pb}`);
+          notes.push(pe === pb ? `Price tags: ${pe}` : `Price tag ${pe}; price-to-book ${pb}`);
         }
         return <span className="block min-w-[200px] text-label text-grey">{notes.join(' · ') || '—'}</span>;
       },

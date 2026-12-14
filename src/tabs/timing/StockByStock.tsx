@@ -68,12 +68,12 @@ export default function StockByStock({ data }: { data: AppData }) {
   const banner = useMemo(() => {
     const short = name.length > 18 ? name.split(' ')[0] : name;
     if (buys.length) {
-      if (isCount) return `${short}: ${buys.filter((t) => t.label[m].label === 'green').length} of ${buys.length} buys were smart buys`;
+      if (isCount) return `${short}: ${buys.filter((t) => t.label[m].label === 'green').length} of ${buys.length} buys were well-timed`;
       const tot = buys.reduce((a, t) => a + w(t), 0);
       const g = buys.filter((t) => t.label[m].label === 'green').reduce((a, t) => a + w(t), 0);
-      return `${short}: ${pct0(tot ? (g / tot) * 100 : null)} of money bought on smart buys`;
+      return `${short}: ${pct0(tot ? (g / tot) * 100 : null)} of money went into well-timed buys`;
     }
-    if (sells.length) return `${short}: ${sells.filter((t) => t.label[m].label === 'green').length} of ${sells.length} sells were sold high`;
+    if (sells.length) return `${short}: ${sells.filter((t) => t.label[m].label === 'green').length} of ${sells.length} sells were well-timed`;
     return `${short}: no trades in this view`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, buys, sells, m, isCount]);
@@ -102,7 +102,7 @@ export default function StockByStock({ data }: { data: AppData }) {
           />
           <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
             <span className="text-label font-semibold uppercase tracking-wide text-grey">Price tag</span>
-            <Segmented<Metric> ariaLabel="P/E or P/B" value={metric} onChange={setMetric} options={[{ value: 'pe', label: 'P/E' }, { value: 'pb', label: 'P/B' }]} />
+            <Segmented<Metric> ariaLabel="Price tag or price-to-book" value={metric} onChange={setMetric} options={[{ value: 'pe', label: 'Price tag (P/E)' }, { value: 'pb', label: 'Price-to-book (P/B)' }]} />
             <Segmented<Span> ariaLabel="Average window" value={span} onChange={setSpan} options={[{ value: '3y', label: '3-yr' }, { value: '5y', label: '5-yr' }]} />
           </div>
           {err ? (
@@ -175,7 +175,7 @@ function Big({ label, value, color }: { label: string; value: string; color: str
 }
 
 function MiniMix({ label, color, list, market, w }: { label: string; color: string; list: Trade[]; market: string; w: (t: Trade) => number }) {
-  const keys = label === 'Buys' ? ['Smart buy', 'Mixed', 'Chased the rally', 'Not enough data', 'Bought before listing (IPO)'] : ['Sold high', 'Mixed', 'Panic sell', 'Not enough data'];
+  const keys = label === 'Buys' ? ['Well-timed buy', 'Mixed', 'Poorly timed buy', 'Not enough data', 'Bought before listing (IPO)'] : ['Well-timed sell', 'Mixed', 'Poorly timed sell', 'Not enough data'];
   const tot = list.reduce((a, t) => a + w(t), 0);
   const segs = keys.map((k) => ({ k, v: list.filter((t) => t.label[market as 'nifty50'].text === k).reduce((a, t) => a + w(t), 0) })).filter((s) => s.v > 0);
   return (
@@ -295,7 +295,7 @@ function StockChart({ file, trades, market, metric, span, year, ccy }: { file: S
     const pH = narrow ? 210 : 270;
     const sTop = pTop + pH + 44;
     const sH = narrow ? 84 : 100;
-    const metricName = metric === 'pe' ? 'Price tag (P/E)' : 'P/B';
+    const metricName = metric === 'pe' ? 'Price tag (P/E)' : 'Price-to-book (P/B)';
     const avgName = `${span === '3y' ? '3-yr' : '5-yr'} average`;
     const grids = [
       { left: 56, right: 14, top: pTop, height: pH },

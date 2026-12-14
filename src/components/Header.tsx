@@ -14,7 +14,7 @@ export function Header({ meta }: { meta?: Meta }) {
   }, []);
 
   return (
-    <header className="border-b border-black/[0.06] bg-white/90 backdrop-blur-md">
+    <header className="border-b border-black/[0.06] bg-white">
       <div className="h-1.5 w-full" style={{ background: GRADIENT }} />
       <div className="mx-auto flex max-w-page items-center justify-between gap-4 px-4 py-2 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">

@@ -311,7 +311,8 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
   const nCompanies = companies.size ?? companies.length;
   const out = {
     status: filled.length ? (filled.length < nCompanies ? 'partial' : 'ready') : 'pending',
-    model: tagResult?.model ?? null,
+    // which model tagged the rows this run; otherwise the rows came straight from data/themes.csv
+    model: tagResult?.model ?? (filled.length ? 'data/themes.csv (filled by Claude in a session)' : null),
     rows_total: rows.length,
     rows_checked_by_human: rows.filter(isHumanChecked).length,
     themes: [],
@@ -328,8 +329,10 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
     const official = memRows.map((r) => r.official_index).find((k) => k && SECTOR_INDICES[k]) ?? null;
     const peersLow = memRows.filter((r) => (r.peers || '').split(';').filter(Boolean).length < 4).map((r) => r.symbol);
 
-    // constituents: our stocks + peers with daily closes (members join from their own listing date)
+    // constituents: our stocks + peers with daily closes (members join from their own listing date).
+    // A peer must exist on NSE (Yahoo .NS) with at least a year (250 days) of prices.
     const cons = [];
+    const rejected = [];
     for (const m of members) if (stocks.get(m)) cons.push({ sym: m, own: true, s: stocks.get(m) });
     for (const p of peers) {
       let s = peerCache.get(p);
@@ -337,8 +340,11 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
         s = await yahooChart(`${p}.NS`, { maxAgeHours: 24 * 6 }).catch(() => null);
         peerCache.set(p, s);
       }
-      if (s && s.dates.length >= 2) cons.push({ sym: p, own: false, s });
+      if (s && s.dates.length >= 250) cons.push({ sym: p, own: false, s });
+      else rejected.push({ symbol: p, reason: s ? `only ${s.dates.length} days of prices` : 'not found on NSE' });
     }
+    if (rejected.length) warn(`Theme "${name}": peers rejected (${rejected.map((r) => `${r.symbol}: ${r.reason}`).join('; ')}) — replace them in data/themes.csv`);
+    if (cons.length < 4) warn(`Theme "${name}": only ${cons.length} valid basket members (need at least 4)`);
     const basket = dailyResetBasket(cons, OUTPUT_START);
 
     // official sector index, rebased to 100 on the basket's base date
@@ -359,6 +365,8 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
       sectors: [...new Set(memRows.map((r) => r.sector))],
       members: memRows.map((r) => ({ symbol: r.symbol, company: r.company, role: r.role, why: r.why, checked_by_human: isHumanChecked(r) })),
       peers: peers.map((p) => ({ symbol: p, in_basket: cons.some((c) => c.sym === p) })),
+      peers_rejected: rejected,
+      basket_size: cons.length,
       peers_low: peersLow,
       basket_method: 'Equal weight, reset daily: each day the basket moves by the average % move of the members trading that day. Members join from their listing date; single-day moves beyond ±25% are ignored as bad data.',
       basket_base: basket?.base ?? null,
@@ -375,9 +383,11 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
       const buys = ds.filter((d) => d.side === 'Buy');
       const sells = ds.filter((d) => d.side === 'Sell');
       const firstB = buys[0]?.trade_date ?? null;
-      const lastB = buys.at(-1)?.trade_date ?? null;
       const lastS = sells.at(-1)?.trade_date ?? null;
-      const stillHolding = !lastS || (lastB && lastB > lastS);
+      // still holding = more than 1% of the (split-adjusted) shares bought are not yet sold
+      const qb = buys.reduce((a, d) => a + (d.qty_adj ?? d.qty ?? 0), 0);
+      const qs = sells.reduce((a, d) => a + (d.qty_adj ?? d.qty ?? 0), 0);
+      const stillHolding = !lastS || qb - qs > qb * 0.01;
       const holdEnd = stillHolding ? todayIso() : lastS;
       const stat = {
         theme: name,
@@ -385,6 +395,9 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
         sector: r.sector,
         why: r.why,
         official_index: official,
+        peers: (r.peers || '').split(';').map((s) => s.trim()).filter(Boolean),
+        peers_rejected: rejected.filter((x) => (r.peers || '').split(';').includes(x.symbol)).map((x) => x.symbol),
+        checked_by_human: isHumanChecked(r),
         peers_low: peersLow.includes(r.symbol),
         holding: firstB ? { from: firstB, to: holdEnd, still_holding: stillHolding } : null,
         peak: null,
@@ -415,6 +428,35 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
         }
       }
       out.stocks[r.symbol] = stat;
+    }
+
+    // theme-level cycle: first buy, peak, did we sell before it (all trades in the theme)
+    const st = memRows.map((r) => out.stocks[r.symbol]).filter((x) => x?.holding);
+    if (basket && st.length) {
+      const firstBuy = st.map((x) => x.holding.from).sort()[0];
+      const stillHeld = st.some((x) => x.holding.still_holding);
+      const lastSell = stillHeld ? null : st.map((x) => x.holding.to).sort().at(-1);
+      const from = addMonths(firstBuy, -6);
+      const to = stillHeld ? todayIso() : addMonths(lastSell, 12);
+      let best = -1;
+      for (let i = 0; i < basket.dates.length; i++) {
+        if (basket.dates[i] < from || basket.dates[i] > to) continue;
+        if (best < 0 || basket.close[i] > basket.close[best]) best = i;
+      }
+      const fi = idxOnOrBefore(basket.dates, firstBuy);
+      const pm = fi >= 0 ? positionMeter(basket.close, fi, 63) : null;
+      const lastV = basket.close[basket.close.length - 1];
+      theme.cycle = {
+        first_buy: firstBuy,
+        still_held: stillHeld,
+        last_sell: lastSell,
+        peak: best >= 0 ? { date: basket.dates[best], value: round(basket.close[best], 1), window_complete: to <= basket.dates.at(-1) } : null,
+        // positive = we sold this many days BEFORE the peak; negative = after
+        days_sold_before_peak: best >= 0 && lastSell ? daysBetween(lastSell, basket.dates[best]) : null,
+        pct_below_peak: best >= 0 && stillHeld ? round((lastV / basket.close[best] - 1) * 100, 1) : null,
+        position_at_first_buy: pm ? round(pm.position, 1) : null,
+        band_at_first_buy: pm ? positionBand(pm.position) : null,
+      };
     }
   }
   return out;

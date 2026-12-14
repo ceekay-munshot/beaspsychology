@@ -264,3 +264,58 @@ export interface StockFile {
   normal_day: Record<string, Share> | null;
   theme: unknown;
 }
+
+/** public/data/themes.json */
+export interface ThemeMember {
+  symbol: string;
+  company: string;
+  role: 'Main player' | 'Side player';
+  why: string;
+  checked_by_human: boolean;
+}
+export interface ThemeCycle {
+  first_buy: string;
+  still_held: boolean;
+  last_sell: string | null;
+  peak: { date: string; value: number; window_complete: boolean } | null;
+  /** positive = sold this many days BEFORE the peak; negative = after */
+  days_sold_before_peak: number | null;
+  pct_below_peak: number | null;
+  position_at_first_buy: number | null;
+  band_at_first_buy: 'Near bottom' | 'Middle' | 'Near top' | null;
+}
+export interface Theme {
+  name: string;
+  color: string;
+  sectors: string[];
+  members: ThemeMember[];
+  peers: { symbol: string; in_basket: boolean }[];
+  peers_rejected: { symbol: string; reason: string }[];
+  basket_size: number;
+  basket_base: string | null;
+  basket: [string, number][];
+  official: { key: string; name: string; points: [string, number][] } | null;
+  cycle?: ThemeCycle;
+}
+export interface ThemeStock {
+  theme: string;
+  role: 'Main player' | 'Side player';
+  sector: string;
+  why: string;
+  official_index: string | null;
+  peers: string[];
+  peers_rejected: string[];
+  checked_by_human: boolean;
+  holding: { from: string; to: string; still_holding: boolean } | null;
+  peak: { date: string; value: number; window_complete: boolean } | null;
+  sell_vs_peak_days: number | null;
+  trades: { id: string; side?: Side; date?: string; position: number | null; band?: 'Near bottom' | 'Middle' | 'Near top'; partial?: boolean }[];
+}
+export interface ThemesFile {
+  status: 'ready' | 'partial' | 'pending';
+  model: string | null;
+  rows_total: number;
+  rows_checked_by_human: number;
+  themes: Theme[];
+  stocks: Record<string, ThemeStock>;
+}

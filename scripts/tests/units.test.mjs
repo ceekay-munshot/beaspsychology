@@ -65,10 +65,10 @@ test('traffic light: buy and sell signs, not enough data', () => {
   assert.equal(buy.answerable, 6);
   assert.equal(buy.met.length, 4); // below 100d, below 200d, P/E low, VIX high
   assert.equal(buy.label, 'green');
-  assert.equal(buy.text, 'Smart buy');
+  assert.equal(buy.text, 'Well-timed buy');
   const sell = trafficLight({ side: 'Sell' }, c, 'smallcap250');
   assert.equal(sell.label, 'red');
-  assert.equal(sell.text, 'Panic sell');
+  assert.equal(sell.text, 'Poorly timed sell');
   const thin = trafficLight({ side: 'Buy' }, { ...c, above_200d: { value: null }, pe_vs_3y: { value: null }, pb_vs_5y: { value: null }, vix_above_15: { value: null } }, 'smallcap250');
   assert.equal(thin.label, 'not_enough_data');
   assert.equal(trafficLight({ side: 'Buy' }, { ...c, prelisting: true }, 'smallcap250').text, 'Bought before listing (IPO)');

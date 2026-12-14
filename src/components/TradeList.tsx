@@ -5,7 +5,7 @@ import { C, VERDICT_COLOR } from '../lib/palette';
 import { dateLabel, money, type Ccy } from '../lib/format';
 
 /** Trades as compact cards: date, stock, amount, ✓ signs met, ✗ signs missed, tags. Used in drawers. */
-export function TradeList({ trades, market, ccy, max = 200 }: { trades: Trade[]; market: MarketKey; ccy: Ccy; max?: number }) {
+export function TradeList({ trades, market, ccy, max = 200, onOpen }: { trades: Trade[]; market: MarketKey; ccy: Ccy; max?: number; onOpen?: (t: Trade) => void }) {
   const list = [...trades].sort((a, b) => b.trade_date.localeCompare(a.trade_date)).slice(0, max);
   return (
     <ul className="space-y-2">
@@ -13,7 +13,12 @@ export function TradeList({ trades, market, ccy, max = 200 }: { trades: Trade[];
         const lab = t.label[market];
         const color = VERDICT_COLOR[lab.text as keyof typeof VERDICT_COLOR] ?? C.na;
         return (
-          <li key={t.id} className="rounded-xl border border-black/[0.06] bg-white px-3 py-2 shadow-sm">
+          <li
+            key={t.id}
+            onClick={onOpen ? () => onOpen(t) : undefined}
+            title={onOpen ? 'Open in the Trade Book' : undefined}
+            className={`rounded-xl border border-black/[0.06] bg-white px-3 py-2 shadow-sm ${onOpen ? 'cursor-pointer transition hover:border-brand/40 hover:shadow' : ''}`}
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: t.side === 'Buy' ? C.buy : C.sell }} />

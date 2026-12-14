@@ -1,39 +1,13 @@
 // One shared ECharts theme + helpers. Allowed: bars (incl. diverging), stacked bars, lines/areas,
 // heatmaps, donuts, simple timelines. Banned: scatter, bubble, radar, 3D, dual-axis.
 import * as echarts from 'echarts/core';
-import { BarChart, LineChart, HeatmapChart, PieChart, CustomChart } from 'echarts/charts';
-import {
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  DataZoomComponent,
-  MarkLineComponent,
-  MarkAreaComponent,
-  MarkPointComponent,
-  VisualMapComponent,
-  DatasetComponent,
-} from 'echarts/components';
+import { BarChart, LineChart, PieChart, CustomChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, MarkLineComponent, MarkAreaComponent, GraphicComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { C } from './palette';
 import { tooltipHtml, type TipContent } from '../components/charts/ChartBase';
 
-echarts.use([
-  BarChart,
-  LineChart,
-  HeatmapChart,
-  PieChart,
-  CustomChart,
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  DataZoomComponent,
-  MarkLineComponent,
-  MarkAreaComponent,
-  MarkPointComponent,
-  VisualMapComponent,
-  DatasetComponent,
-  CanvasRenderer,
-]);
+echarts.use([BarChart, LineChart, PieChart, CustomChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, MarkLineComponent, MarkAreaComponent, GraphicComponent, CanvasRenderer]);
 
 const axisLabel = { color: C.axis, fontSize: 11, fontFamily: 'Rubik', hideOverlap: true };
 

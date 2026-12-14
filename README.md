@@ -46,15 +46,33 @@ npm run build     # production build into dist/
 
 ## What's in the app
 
-| Tab | Sub-tabs (live) |
+| Tab | Sub-tabs |
 | --- | --- |
-| The Checklist | **Buys vs Sells** (landing view: each notebook check vs a normal day, plus traffic lights) · **By Month** |
+| The Checklist | **Buys vs Sells** (landing view) · **By Month** |
 | Timing | **Stock by Stock** · **Buy-the-Dip Meter** · **What Happened Next** |
 | Market Mood | **Market Trend** · **Fear Meter** · **Money In & Out** |
-| Sector Cycles, Trade Book | Phase 3 |
+| Sector Cycles | **Theme Timeline** · **Main or Side Player** |
+| Trade Book | every decision, with search, filters, row detail and **Download Excel** |
 
 Every view follows the global controls (Year, All trades / Own choices, Count / Amount, ₹ / $, Market).
-Screenshots: `docs/screenshots/phase2/`.
+Screenshots: `docs/screenshots/phase3/`.
+
+## Owner guide (plain English)
+
+**Add a new client Excel**
+1. Put the new `.xlsx` in `data/raw/` (the newest file there is used).
+2. Run `npm run data`. While GitHub Actions is blocked by billing, ask a Claude Code session to do this and commit the result.
+3. The run stops with a clear message if the file does not add up. Check `/#/health` afterwards.
+
+**Review the sector themes**
+1. Open `data/themes.csv` (or the **Review themes** button on Sector Cycles → Main or Side Player).
+2. Fix any theme, role (`Main player` / `Side player`), why or peers. Peers are NSE symbols separated by `;`.
+3. Set `checked_by_human` to `yes` on each row you have checked. Those rows are never changed again by the pipeline.
+4. Run `npm run data` and commit.
+
+**Weekly refresh**: the `Build data` workflow refreshes prices every Sunday, but only once the GitHub billing problem is fixed.
+
+**Keep the site private**: keep Cloudflare Access switched on for the Worker, with the approved-emails policy.
 
 The internal data-health page is at `/#/health` (not linked in the menu).
 
