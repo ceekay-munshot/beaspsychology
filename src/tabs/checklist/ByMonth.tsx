@@ -5,12 +5,15 @@ import { useFilteredTrades } from '../../lib/state';
 import { C, MARKET_COLOR, ramp, rampText } from '../../lib/palette';
 import { MONTHS, MONTHS_LONG, money, num, move, monthLabel } from '../../lib/format';
 import { Card, CardHeader, PageHeader, StatChip } from '../../components/ui/Card';
+import { Segmented } from '../../components/ui/Controls';
 import { ScrollFade } from '../../components/ui/ScrollFade';
 import { MoveRight } from 'lucide-react';
 import { FloatingTooltip, type TipContent, type TipRow } from '../../components/charts/ChartBase';
 import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip, thinInterval, focusSeries } from '../../lib/echartsTheme';
 import { aggregate, topCompanies, marketMove, type MonthAgg } from './monthly';
+
+type View = 'grid' | 'timeline';
 
 const MARKET_NAME = { smallcap250: 'Nifty Smallcap 250', nifty50: 'Nifty 50', midcap150: 'Nifty Midcap 150' } as const;
 
@@ -20,6 +23,7 @@ export default function ByMonth({ data }: { data: AppData }) {
   const allYears = useMemo(() => [...new Set(data.trades.map((t) => t.year))].sort((a, b) => b - a), [data.trades]);
   const years = filters.year === 'all' ? allYears : [filters.year];
   const isCount = filters.measure === 'count';
+  const [view, setView] = useState<View>('grid');
   const val = (s: { count: number; amount: number }) => (isCount ? s.count : s.amount);
   const fmt = (v: number) => (isCount ? num(v) : money(v, filters.ccy));
 
@@ -67,11 +71,14 @@ export default function ByMonth({ data }: { data: AppData }) {
       const mv = marketMove(data.market, filters.market, y, m);
       rows.push({ label: m === 0 ? 'Market that year' : 'Market that month', heading: true });
       rows.push({ label: MARKET_NAME[filters.market], value: move(mv), color: MARKET_COLOR[filters.market] });
+      // tagged trades (IPO, special deal) and the Own-choices reminder go in the dashed note
+      const notes = [...new Set(a?.notes ?? [])];
+      if (filters.scope === 'own') notes.push('Own choices only: buys right after new money are hidden');
       return {
         title: m === 0 ? `${y} · whole year` : `${MONTHS_LONG[m - 1]} ${y}`,
         color: side === 'Buy' ? C.buy : C.sell,
         rows,
-        note: filters.scope === 'own' ? 'Own choices only: buys right after new money are hidden' : undefined,
+        note: notes.length ? notes.join(' · ') : undefined,
       };
     },
     [agg, data.market, filters.ccy, filters.market, filters.scope]
@@ -108,22 +115,37 @@ export default function ByMonth({ data }: { data: AppData }) {
         />
       </div>
 
-      <Card className="mb-4">
-        <CardHeader
-          icon={CalendarDays}
-          title="Buys and sells by month"
-          subtitle={isCount ? 'Darker colour = more trades that month' : 'Darker colour = more money that month'}
-          right={<RampLegend isCount={isCount} />}
-        />
-        <p className="-mt-2 mb-2 flex items-center gap-1 text-label font-semibold text-grey sm:hidden">
-          Swipe for more months <MoveRight size={12} />
-        </p>
-        <Heatmap years={years} agg={agg} scale={scale} val={val} fmt={fmt} tipFor={tipFor} />
-      </Card>
-
       <Card>
-        <CardHeader icon={BarChart3} title="Month by month" subtitle="Buys above the line, sells below" accent={C.violet} />
-        <MonthBars trades={trades} years={years} isCount={isCount} amountOf={amountOf} fmt={fmt} tipFor={tipFor} />
+        <CardHeader
+          icon={view === 'grid' ? CalendarDays : BarChart3}
+          accent={view === 'grid' ? C.brand : C.violet}
+          title="Buys and sells by month"
+          subtitle={view === 'timeline' ? 'Buys above the line, sells below' : isCount ? 'Darker colour = more trades that month' : 'Darker colour = more money that month'}
+          right={
+            <Segmented<View>
+              ariaLabel="Grid or timeline"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'grid', label: 'Grid' },
+                { value: 'timeline', label: 'Timeline' },
+              ]}
+            />
+          }
+        />
+        {view === 'grid' ? (
+          <>
+            <div className="-mt-1 mb-2 flex flex-wrap items-center justify-between gap-2">
+              <RampLegend isCount={isCount} />
+              <span className="flex items-center gap-1 text-label font-semibold text-grey sm:hidden">
+                Swipe for more months <MoveRight size={12} />
+              </span>
+            </div>
+            <Heatmap years={years} agg={agg} scale={scale} val={val} fmt={fmt} tipFor={tipFor} />
+          </>
+        ) : (
+          <MonthBars trades={trades} years={years} isCount={isCount} amountOf={amountOf} fmt={fmt} tipFor={tipFor} />
+        )}
       </Card>
     </div>
   );

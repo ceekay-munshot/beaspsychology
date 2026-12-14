@@ -1,6 +1,6 @@
 // Internal data-health page (#/health). Not linked in the navigation.
-import { Stethoscope, CheckCircle2, XCircle, Hash, Database, ArrowLeftRight, Sparkles, AlertTriangle, Scale, ArrowLeft } from 'lucide-react';
-import type { AppData, Coverage } from '../lib/types';
+import { Stethoscope, CheckCircle2, XCircle, Hash, Database, ArrowLeftRight, Sparkles, AlertTriangle, Scale, ArrowLeft, Divide, Tag, ShieldCheck } from 'lucide-react';
+import type { AppData, Coverage, PriceFactor } from '../lib/types';
 import { C } from '../lib/palette';
 import { dateLabel, num, usd, relativeTime, pct1 } from '../lib/format';
 import { Badge, Card, CardHeader, PageHeader } from '../components/ui/Card';
@@ -160,6 +160,11 @@ export default function Health({ data }: { data: AppData }) {
               </div>
             ))}
           </dl>
+          {meta.flows.withdrawal_sells === 0 && (
+            <p className="mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-body font-semibold" style={{ background: `${C.smart}14`, color: '#15803D' }}>
+              <ShieldCheck size={15} className="shrink-0" /> No sells were forced by withdrawals
+            </p>
+          )}
         </Card>
 
         <Card>
@@ -209,6 +214,80 @@ export default function Health({ data }: { data: AppData }) {
         />
       </Card>
 
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader icon={Divide} title="Price-factor corrections" subtitle="Every factor applied to the file's trade prices" accent={C.vix} />
+          <Table<PriceFactor>
+            dense
+            rows={meta.price_factors}
+            getKey={(r) => `${r.symbol}-${r.date}-${r.kind}`}
+            empty="No price factors were needed."
+            columns={[
+              {
+                key: 'stock',
+                header: 'Stock',
+                render: (r) => (
+                  <div className="min-w-[110px]">
+                    <div className="font-semibold text-ink">{r.name}</div>
+                    <div className="text-label text-grey">{r.symbol}</div>
+                  </div>
+                ),
+              },
+              { key: 'date', header: 'Date', render: (r) => <span className="tnum whitespace-nowrap">{dateLabel(r.date)}</span> },
+              {
+                key: 'factor',
+                header: 'Factor',
+                align: 'right',
+                render: (r) => (
+                  <span className="tnum whitespace-nowrap font-semibold">
+                    ÷{fmtFactor(r.factor)}
+                    {r.yahoo_factor != null && r.yahoo_factor !== r.factor && <span className="ml-1 font-normal text-grey line-through">÷{fmtFactor(r.yahoo_factor)}</span>}
+                  </span>
+                ),
+              },
+              {
+                key: 'reason',
+                header: 'Reason',
+                render: (r) => (
+                  <div className="min-w-[220px]">
+                    <Badge color={r.kind === 'yahoo' ? C.grey : C.vix}>{r.kind === 'yahoo' ? 'From Yahoo' : r.kind === 'corrected' ? 'Corrected by us' : 'BSE rescale'}</Badge>
+                    <div className="mt-1 text-label text-grey">{r.reason}</div>
+                  </div>
+                ),
+              },
+              { key: 'n', header: 'Trades', align: 'right', render: (r) => <span className="tnum">{r.trades_adjusted}</span> },
+            ]}
+          />
+        </Card>
+
+        <Card>
+          <CardHeader icon={Tag} title="Tagged trades" subtitle="Explained, not removed" accent={C.pink} />
+          {meta.tagged_trades.length ? (
+            <ul className="space-y-2">
+              {meta.tagged_trades.map((t) => (
+                <li key={t.id} className="rounded-xl border border-black/[0.06] px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">{t.name}</span>
+                    <span className="tnum text-label text-grey">{dateLabel(t.date)}</span>
+                  </div>
+                  {t.tags.map((g) => (
+                    <Badge key={g.text} color={g.kind === 'ipo' ? C.violet : C.pink} className="mt-1">
+                      {g.text}
+                    </Badge>
+                  ))}
+                  <div className="mt-1 text-label text-grey">
+                    {t.side === 'Buy' ? 'Buy' : 'Sell'} · {t.own_choice ? 'stays in Own choices' : 'hidden in Own choices'}
+                    {t.price_vs_close != null ? ` · ${t.price_vs_close > 0 ? '+' : ''}${t.price_vs_close}% vs market close` : ' · checks left blank'}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-body text-grey">No tagged trades.</p>
+          )}
+        </Card>
+      </div>
+
       <Card className="mb-4">
         <CardHeader icon={Database} title="Coverage by company" subtitle="Where prices and price tags come from" />
         <Table rows={meta.coverage} getKey={(r) => r.symbol} columns={cols} initialSort={{ key: 'decisions', dir: 'desc' }} maxHeight={560} dense />
@@ -231,6 +310,10 @@ export default function Health({ data }: { data: AppData }) {
       </Card>
     </div>
   );
+}
+
+function fmtFactor(f: number) {
+  return Number.isInteger(f) ? String(f) : f.toFixed(2);
 }
 
 function fmtTrial(v: number | null | undefined, unit?: string) {

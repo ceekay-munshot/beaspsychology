@@ -19,6 +19,7 @@ Claude (Bedrock) ─┘   (sector themes → data/themes.csv)
 | `data/themes.csv` | Sector / theme / main-or-side player per company. Claude fills empty rows; set `checked_by_human` to `yes` to lock a row. |
 | `data/cache/` | Raw downloads (not committed). |
 | `scripts/build-data.mjs` | The pipeline entry point. Library code in `scripts/lib/`, tests in `scripts/tests/`. |
+| `scripts/lib/config.mjs` | Hand-checked reference data: same-company ISIN pairs, indices, money-flow rules, and `TRADE_TAGS` (e.g. special deals). |
 | `public/data/` | Generated JSON the app reads (`meta`, `trades`, `flows`, `market`, `base-rates`, `themes`, `stocks/*`). |
 | `src/` | The app (React 18 + TypeScript + Vite + Tailwind + ECharts). |
 | `.github/workflows/build-data.yml` | Rebuilds the data weekly and whenever the inputs change. |

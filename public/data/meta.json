@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T07:50:13.264Z",
+  "generated_at": "2026-12-14T08:01:32.758Z",
   "source_file": "Report_Purchases_and_Sales_Till_29102026.xlsx",
   "fund": "Dovetail Global Fund PCC - Beas Capital",
   "report_updated_through": "10/30/2026 18:15:51",
@@ -973,6 +973,118 @@
       "screener_url": "/company/ZENSARTECH/consolidated/"
     }
   ],
+  "price_factors": [
+    {
+      "symbol": "360ONE",
+      "name": "360 ONE WAM",
+      "date": "2023-03-02",
+      "factor": 4,
+      "yahoo_factor": 2,
+      "kind": "corrected",
+      "reason": "Yahoo lists only a 2:1 split here, but even after that the 8 earlier trades sat at 2× Yahoo's price — most likely a bonus and a split on the same day",
+      "trades_adjusted": 8
+    },
+    {
+      "symbol": "ASTRAL",
+      "name": "Astral",
+      "date": "2023-03-14",
+      "factor": 1.3333,
+      "yahoo_factor": 1.3333,
+      "kind": "yahoo",
+      "reason": "Split or bonus (4:3) listed by Yahoo; earlier trade prices divided by 1.3333",
+      "trades_adjusted": 6
+    },
+    {
+      "symbol": "CUB",
+      "name": "City Union Bank",
+      "date": "2026-06-12",
+      "factor": 1.3333,
+      "yahoo_factor": 1.3333,
+      "kind": "yahoo",
+      "reason": "Split or bonus (4:3) listed by Yahoo; earlier trade prices divided by 1.3333",
+      "trades_adjusted": 17
+    },
+    {
+      "symbol": "E2E",
+      "name": "E2E Networks",
+      "date": "2026-06-05",
+      "factor": 10,
+      "yahoo_factor": 10,
+      "kind": "yahoo",
+      "reason": "Split or bonus (10:1) listed by Yahoo; earlier trade prices divided by 10",
+      "trades_adjusted": 3
+    },
+    {
+      "symbol": "KIMS",
+      "name": "KIMS Hospitals",
+      "date": "2024-09-13",
+      "factor": 5,
+      "yahoo_factor": 5,
+      "kind": "yahoo",
+      "reason": "Split or bonus (5:1) listed by Yahoo; earlier trade prices divided by 5",
+      "trades_adjusted": 13
+    },
+    {
+      "symbol": "NAUKRI",
+      "name": "Info Edge (Naukri)",
+      "date": "2025-05-07",
+      "factor": 5,
+      "yahoo_factor": 5,
+      "kind": "yahoo",
+      "reason": "Split or bonus (5:1) listed by Yahoo; earlier trade prices divided by 5",
+      "trades_adjusted": 11
+    },
+    {
+      "symbol": "PDSL",
+      "name": "PDS",
+      "date": "2022-08-26",
+      "factor": 5,
+      "yahoo_factor": 5,
+      "kind": "yahoo",
+      "reason": "Split or bonus (5:1) listed by Yahoo; earlier trade prices divided by 5",
+      "trades_adjusted": 6
+    },
+    {
+      "symbol": "SAFARI",
+      "name": "Safari Industries",
+      "date": "2023-12-12",
+      "factor": 2,
+      "yahoo_factor": 2,
+      "kind": "yahoo",
+      "reason": "Split or bonus (2:1) listed by Yahoo; earlier trade prices divided by 2",
+      "trades_adjusted": 7
+    }
+  ],
+  "tagged_trades": [
+    {
+      "id": "2023-06-22-SBFC-B",
+      "name": "SBFC Finance",
+      "side": "Buy",
+      "date": "2023-06-22",
+      "tags": [
+        {
+          "kind": "ipo",
+          "text": "Bought before listing (IPO)"
+        }
+      ],
+      "own_choice": true,
+      "price_vs_close": null
+    },
+    {
+      "id": "2024-09-19-E2E-B",
+      "name": "E2E Networks",
+      "side": "Buy",
+      "date": "2024-09-19",
+      "tags": [
+        {
+          "kind": "special_deal",
+          "text": "Special deal (preferential allotment)"
+        }
+      ],
+      "own_choice": true,
+      "price_vs_close": -39.1
+    }
+  ],
   "flows": {
     "in_count": 60,
     "out_count": 8,
@@ -1005,8 +1117,7 @@
   },
   "bedrock_model": null,
   "warnings": [
-    "360ONE: Yahoo lists a 2:1 split on 2023-03-02, but the 8 trades before it are 2× Yahoo's adjusted price; used a total factor of 4",
-    "1 trade(s) priced >15% away from the market close that day — likely an off-market deal such as a preferential allotment (checks still use market prices): 2024-09-19-E2E-B (-39.1%)",
+    "360ONE: Yahoo lists only a 2:1 split here, but even after that the 8 earlier trades sat at 2× Yahoo's price — most likely a bonus and a split on the same day; used a total factor of 4 on 2023-03-02",
     "Theme tagging skipped: BEDROCK_API_KEY is not set (36 companies waiting). The dashboard shows \"Being prepared\"."
   ],
   "build_seconds": 8

@@ -61,3 +61,11 @@ export const FLOW_RULES = {
 };
 
 export const VIX_LINE = 15;
+
+/**
+ * Hand-confirmed tags for individual decisions (id = date-SYMBOL-B/S). A tag never changes the checks
+ * or the "Own choices" filter; it explains the trade in tooltips and the Trade Book.
+ */
+export const TRADE_TAGS = {
+  '2024-09-19-E2E-B': { kind: 'special_deal', text: 'Special deal (preferential allotment)' },
+};

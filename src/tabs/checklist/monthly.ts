@@ -18,9 +18,11 @@ export interface MonthAgg {
   buy: SideAgg;
   sell: SideAgg;
   cos: Map<string, CoAgg>;
+  /** tagged trades in the period, e.g. "SBFC Finance: Bought before listing (IPO)" */
+  notes: string[];
 }
 
-const empty = (year: number, month: number): MonthAgg => ({ year, month, buy: { count: 0, amount: 0 }, sell: { count: 0, amount: 0 }, cos: new Map() });
+const empty = (year: number, month: number): MonthAgg => ({ year, month, buy: { count: 0, amount: 0 }, sell: { count: 0, amount: 0 }, cos: new Map(), notes: [] });
 
 /** key "2024-3" (month) or "2024-0" (year total) → aggregate */
 export function aggregate(trades: Trade[], amountOf: (t: Trade) => number): Map<string, MonthAgg> {
@@ -37,6 +39,7 @@ export function aggregate(trades: Trade[], amountOf: (t: Trade) => number): Map<
     else c.sells += 1;
     c.amount += amt;
     a.cos.set(t.company, c);
+    for (const tag of t.tags ?? []) a.notes.push(`${t.name}: ${tag.text}`);
   };
   for (const t of trades) {
     add(`${t.year}-${t.month}`, t.year, t.month, t);

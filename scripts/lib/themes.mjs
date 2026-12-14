@@ -258,6 +258,51 @@ export async function tagThemes(companies, { force = false, env = process.env } 
 /* --------------------------- Theme baskets --------------------------- */
 
 /**
+ * Equal-weight basket that resets daily (§12, revised): starts at 100 on the first trading day on/after `start`;
+ * each later day it moves by the simple average % move of the members trading that day (each member vs its own
+ * previous close). A member joins the day after its first close (its listing date, or `start`).
+ * Single-day moves beyond ±maxMove are ignored as bad data.
+ * @param members [{ sym, s: { dates[], close[] } }]
+ */
+export function dailyResetBasket(members, start = OUTPUT_START, maxMove = 0.25) {
+  const series = members.filter((m) => m.s?.dates?.length);
+  const cal = [...new Set(series.flatMap((m) => m.s.dates.filter((d) => d >= start)))].sort();
+  if (cal.length < 2) return null;
+  const pos = series.map((m) => new Map(m.s.dates.map((d, i) => [d, i])));
+  const close = [100];
+  const ignored = [];
+  const joinedAt = new Map();
+  for (let t = 1; t < cal.length; t++) {
+    const d = cal[t];
+    let sum = 0;
+    let n = 0;
+    series.forEach((m, k) => {
+      const i = pos[k].get(d);
+      if (i == null || i === 0) return; // not trading today, or its listing day
+      const prevDate = m.s.dates[i - 1];
+      if (prevDate < cal[0]) return; // no earlier close inside the basket's life yet
+      const mv = m.s.close[i] / m.s.close[i - 1] - 1;
+      if (!isFinite(mv)) return;
+      if (Math.abs(mv) > maxMove) {
+        ignored.push({ symbol: m.sym, date: d, move: round(mv * 100, 1) });
+        return;
+      }
+      if (!joinedAt.has(m.sym)) joinedAt.set(m.sym, prevDate);
+      sum += mv;
+      n++;
+    });
+    close.push(n ? close[t - 1] * (1 + sum / n) : close[t - 1]);
+  }
+  return {
+    dates: cal,
+    close,
+    base: cal[0],
+    joined: series.map((m) => ({ symbol: m.sym, own: Boolean(m.own), from: joinedAt.get(m.sym) ?? null })),
+    ignored,
+  };
+}
+
+/**
  * Build themes.json from the CSV rows.
  * @param rows CSV rows; @param stocks Map symbol → series; @param decisionsBy Map symbol → decisions
  */
@@ -283,7 +328,7 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
     const official = memRows.map((r) => r.official_index).find((k) => k && SECTOR_INDICES[k]) ?? null;
     const peersLow = memRows.filter((r) => (r.peers || '').split(';').filter(Boolean).length < 4).map((r) => r.symbol);
 
-    // constituents: our stocks + peers with daily closes
+    // constituents: our stocks + peers with daily closes (members join from their own listing date)
     const cons = [];
     for (const m of members) if (stocks.get(m)) cons.push({ sym: m, own: true, s: stocks.get(m) });
     for (const p of peers) {
@@ -292,38 +337,9 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
         s = await yahooChart(`${p}.NS`, { maxAgeHours: 24 * 6 }).catch(() => null);
         peerCache.set(p, s);
       }
-      if (s && s.dates.length >= 250) cons.push({ sym: p, own: false, s });
+      if (s && s.dates.length >= 2) cons.push({ sym: p, own: false, s });
     }
-
-    // the window we need covered: from 6 months before the theme's first buy
-    const firstBuy = members.flatMap((m) => (decisionsBy.get(m) ?? []).filter((d) => d.side === 'Buy').map((d) => d.trade_date)).sort()[0] ?? OUTPUT_START;
-    const needFrom = addMonths(firstBuy, -6);
-    let use = cons.filter((c) => c.s.dates[0] <= (needFrom > OUTPUT_START ? needFrom : OUTPUT_START));
-    const leftOut = cons.filter((c) => !use.includes(c)).map((c) => ({ symbol: c.sym, reason: 'Listed too recently for this theme window' }));
-    if (use.length < 3) {
-      use = cons;
-      leftOut.length = 0;
-    }
-    let basket = null;
-    if (use.length) {
-      const base = use.reduce((mx, c) => (c.s.dates[0] > mx ? c.s.dates[0] : mx), OUTPUT_START);
-      // trading calendar: union of constituent dates from base
-      const cal = [...new Set(use.flatMap((c) => c.s.dates.filter((d) => d >= base)))].sort();
-      const baseVals = use.map((c) => c.s.close[idxOnOrBefore(c.s.dates, cal[0])]);
-      const vals = cal.map((d) => {
-        let sum = 0,
-          n = 0;
-        use.forEach((c, k) => {
-          const j = idxOnOrBefore(c.s.dates, d);
-          if (j >= 0) {
-            sum += (c.s.close[j] / baseVals[k]) * 100;
-            n++;
-          }
-        });
-        return n ? sum / n : null;
-      });
-      basket = { dates: cal, close: vals, base };
-    }
+    const basket = dailyResetBasket(cons, OUTPUT_START);
 
     // official sector index, rebased to 100 on the basket's base date
     let officialSeries = null;
@@ -342,10 +358,12 @@ export async function buildThemes(rows, stocks, decisionsBy, companies, tagResul
       color: THEME_COLORS[ti % THEME_COLORS.length],
       sectors: [...new Set(memRows.map((r) => r.sector))],
       members: memRows.map((r) => ({ symbol: r.symbol, company: r.company, role: r.role, why: r.why, checked_by_human: isHumanChecked(r) })),
-      peers: peers.map((p) => ({ symbol: p, in_basket: use.some((c) => c.sym === p) })),
-      left_out: leftOut,
+      peers: peers.map((p) => ({ symbol: p, in_basket: cons.some((c) => c.sym === p) })),
       peers_low: peersLow,
+      basket_method: 'Equal weight, reset daily: each day the basket moves by the average % move of the members trading that day. Members join from their listing date; single-day moves beyond ±25% are ignored as bad data.',
       basket_base: basket?.base ?? null,
+      basket_members: basket?.joined ?? [],
+      ignored_moves: basket ? { count: basket.ignored.length, examples: basket.ignored.slice(0, 10) } : { count: 0, examples: [] },
       basket: basket ? weeklyIndices(basket.dates).map((i) => [basket.dates[i], round(basket.close[i], 1)]) : [],
       official: officialSeries,
     };

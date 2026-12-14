@@ -76,6 +76,11 @@ export interface Fill {
   qty_adj: number;
 }
 
+export interface TradeTag {
+  kind: 'ipo' | 'special_deal';
+  text: string;
+}
+
 export interface Trade {
   id: string;
   company: string;
@@ -92,6 +97,8 @@ export interface Trade {
   avg_price_adj: number | null;
   price_vs_close: number | null;
   off_market: boolean;
+  /** explains unusual trades (IPO, special deal); never changes checks or Own choices */
+  tags: TradeTag[];
   isins: string[];
   new_money: boolean;
   withdrawal: boolean;
@@ -175,6 +182,17 @@ export interface Coverage {
   median_price_gap_pct: number | null;
   screener_url: string | null;
 }
+export interface PriceFactor {
+  symbol: string;
+  name: string;
+  date: string;
+  factor: number;
+  yahoo_factor: number | null;
+  kind: 'yahoo' | 'corrected' | 'bse_rescale';
+  reason: string;
+  trades_adjusted: number;
+}
+
 export interface Meta {
   generated_at: string;
   source_file: string;
@@ -202,6 +220,8 @@ export interface Meta {
   markets: Record<MarketKey, { name: string; color: string; from: string }>;
   horizons: Record<HorizonKey, number>;
   coverage: Coverage[];
+  price_factors: PriceFactor[];
+  tagged_trades: { id: string; name: string; side: Side; date: string; tags: TradeTag[]; own_choice: boolean; price_vs_close: number | null }[];
   flows: FlowSummary;
   trial: Record<string, number | null>;
   themes: {

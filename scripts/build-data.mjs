@@ -9,11 +9,11 @@ import { buildDecisions } from './lib/decisions.mjs';
 import { updateMaster, companiesFromMaster } from './lib/master.mjs';
 import { loadCompanySeries, loadIndex, calibrateSplits } from './lib/prices.mjs';
 import { screenerValuation } from './lib/screener.mjs';
-import { computeChecks, adjustFills, trafficLight } from './lib/checks.mjs';
+import { computeChecks, adjustFills, trafficLight, PRELISTING_TEXT } from './lib/checks.mjs';
 import { buildFlows, flagFlows } from './lib/flows.mjs';
 import { marketBaseRates, companyBaseRates, meanOfCompanies } from './lib/baserates.mjs';
 import { tagThemes, buildThemes } from './lib/themes.mjs';
-import { MARKETS, VIX_SYMBOL, OUTPUT_START, HORIZONS } from './lib/config.mjs';
+import { MARKETS, VIX_SYMBOL, OUTPUT_START, HORIZONS, TRADE_TAGS } from './lib/config.mjs';
 import { meanBetween } from './lib/series.mjs';
 import { OUT_DIR, writeJson, round, log, warn, getWarnings, BuildError, addYears } from './lib/util.mjs';
 
@@ -95,7 +95,8 @@ async function main() {
   const priceMismatch = [];
   const decisionsByCo = new Map();
   for (const d of decisions) (decisionsByCo.get(d.company) ?? decisionsByCo.set(d.company, []).get(d.company)).push(d);
-  for (const [sym, ds] of decisionsByCo) calibrateSplits(sym, ds, stocks.get(sym));
+  const calibrations = [];
+  for (const [sym, ds] of decisionsByCo) calibrations.push(...calibrateSplits(sym, ds, stocks.get(sym)));
   for (const d of decisions) {
     const s = stocks.get(d.company);
     adjustFills(d, s?.splits ?? []);
@@ -106,10 +107,41 @@ async function main() {
       const ratio = d.avg_price_adj / d.checks.close;
       d.price_vs_close = round((ratio - 1) * 100, 1);
       d.off_market = Math.abs(ratio - 1) > 0.15;
-      if (d.off_market) priceMismatch.push(`${d.id} (${d.price_vs_close > 0 ? '+' : ''}${d.price_vs_close}%)`);
+      if (d.off_market && !TRADE_TAGS[d.id]) priceMismatch.push(`${d.id} (${d.price_vs_close > 0 ? '+' : ''}${d.price_vs_close}%)`);
     }
+    // tags explain unusual trades; they never change checks or the Own-choices filter
+    d.tags = [];
+    if (d.checks.prelisting) d.tags.push({ kind: 'ipo', text: PRELISTING_TEXT });
+    if (TRADE_TAGS[d.id]) d.tags.push({ ...TRADE_TAGS[d.id] });
+    else if (d.off_market) d.tags.push({ kind: 'special_deal', text: 'Special deal (price far from market)' });
   }
-  if (priceMismatch.length) warn(`${priceMismatch.length} trade(s) priced >15% away from the market close that day — likely an off-market deal such as a preferential allotment (checks still use market prices): ${priceMismatch.slice(0, 8).join(', ')}`);
+  if (priceMismatch.length) warn(`${priceMismatch.length} trade(s) priced >15% away from the market close that day and not yet tagged in scripts/lib/config.mjs (TRADE_TAGS) — check whether they were special deals: ${priceMismatch.slice(0, 8).join(', ')}`);
+  const unknownTags = Object.keys(TRADE_TAGS).filter((id) => !decisions.some((d) => d.id === id));
+  if (unknownTags.length) warn(`TRADE_TAGS lists decisions that are not in the file: ${unknownTags.join(', ')}`);
+
+  // every price factor applied to the file's trade prices (Yahoo splits, our corrections, BSE rescales)
+  const priceFactors = [];
+  for (const [sym, ds] of decisionsByCo) {
+    const s = stocks.get(sym);
+    if (!s) continue;
+    for (const sp of s.splits) {
+      const affected = ds.filter((d) => d.trade_date < sp.date).length;
+      if (!affected) continue;
+      const cal = calibrations.find((c) => c.symbol === sym && c.date === sp.date);
+      priceFactors.push({
+        symbol: sym,
+        name: companies.get(sym)?.name ?? sym,
+        date: sp.date,
+        factor: +sp.ratio.toFixed(4),
+        yahoo_factor: +(sp.yahoo_ratio ?? sp.ratio).toFixed(4),
+        kind: cal ? 'corrected' : 'yahoo',
+        reason: cal ? cal.reason : `Split or bonus (${sp.text ?? sp.ratio}) listed by Yahoo; earlier trade prices divided by ${+sp.ratio.toFixed(4)}`,
+        trades_adjusted: affected,
+      });
+    }
+    for (const c of s.corrections ?? []) priceFactors.push({ ...c, name: companies.get(sym)?.name ?? sym, yahoo_factor: null, trades_adjusted: ds.filter((d) => d.trade_date < c.date).length });
+  }
+  priceFactors.sort((a, b) => (a.kind === 'yahoo') - (b.kind === 'yahoo') || a.symbol.localeCompare(b.symbol) || a.date.localeCompare(b.date));
 
   const flows = buildFlows(rep.transactions);
   flagFlows(decisions, flows);
@@ -227,6 +259,7 @@ async function main() {
     avg_price_adj: d.avg_price_adj,
     price_vs_close: d.price_vs_close ?? null,
     off_market: d.off_market ?? false,
+    tags: d.tags,
     isins: d.isins,
     new_money: d.new_money,
     withdrawal: d.withdrawal,
@@ -305,6 +338,8 @@ async function main() {
     markets: Object.fromEntries(Object.entries(MARKETS).map(([k, m]) => [k, { name: m.name, color: m.color, from: markets[k].first }])),
     horizons: HORIZONS,
     coverage,
+    price_factors: priceFactors,
+    tagged_trades: decisions.filter((d) => d.tags.length).map((d) => ({ id: d.id, name: d.name, side: d.side, date: d.trade_date, tags: d.tags, own_choice: d.own_choice, price_vs_close: d.price_vs_close ?? null })),
     flows: flowSummary,
     trial,
     themes: {

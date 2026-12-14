@@ -17,6 +17,7 @@ export async function loadCompanySeries(company, firstTrade) {
   let exchange = ns ? 'NSE' : null;
   let bo_first = null;
   let backfill = 0;
+  const corrections = [];
 
   const before = ns ? Math.max(0, idxOnOrBefore(ns.dates, firstTrade) + 1) : 0;
   if (!ns || before < BACKFILL_TRADING_DAYS) {
@@ -37,6 +38,13 @@ export async function loadCompanySeries(company, firstTrade) {
             if (Math.abs(ratio - 1) > 0.05) {
               warn(`${company.symbol}: BSE and NSE prices differ by ${((ratio - 1) * 100).toFixed(1)}% where they meet; BSE history rescaled`);
               scale = ratio;
+              corrections.push({
+                symbol: company.symbol,
+                date: ns.firstDate,
+                factor: +ratio.toFixed(4),
+                kind: 'bse_rescale',
+                reason: `BSE prices before NSE listing rescaled to meet NSE (they differed by ${((ratio - 1) * 100).toFixed(1)}%)`,
+              });
             }
           }
         }
@@ -64,6 +72,7 @@ export async function loadCompanySeries(company, firstTrade) {
     ns_first: ns?.firstDate ?? null,
     bo_first,
     backfill_days: backfill,
+    corrections,
     first: dates[0],
     last: dates[dates.length - 1],
   };
@@ -82,7 +91,7 @@ const CLEAN_FACTORS = [1.25, 4 / 3, 1.5, 2, 2.5, 3, 4, 5, 10];
  * Yahoo's split list is sometimes incomplete (e.g. a bonus and a split on the same day listed as one 2:1).
  * For trades between two splits, compare the split-adjusted trade price with Yahoo's close that day.
  * If they are consistently off by a clean factor (2×, 4×…), fold that factor into the split that follows.
- * Mutates stock.splits; returns human-readable notes.
+ * Mutates stock.splits; returns structured correction records.
  */
 export function calibrateSplits(symbol, decisions, stock) {
   const notes = [];
@@ -105,12 +114,14 @@ export function calibrateSplits(symbol, decisions, stock) {
       continue;
     }
     const before = sp.text ?? String(sp.ratio);
+    const yahooFactor = sp.ratio;
     sp.ratio *= m;
+    sp.yahoo_ratio = yahooFactor;
     sp.text = `${before} (×${m % 1 ? m.toFixed(2) : m} from trade prices)`;
     sp.calibrated = true;
-    const msg = `${symbol}: Yahoo lists a ${before} split on ${sp.date}, but the ${group.length} trades before it are ${m}× Yahoo's adjusted price; used a total factor of ${+sp.ratio.toFixed(4)}`;
-    warn(msg);
-    notes.push(msg);
+    const reason = `Yahoo lists only a ${before} split here, but even after that the ${group.length} earlier trades sat at ${m}× Yahoo's price — most likely a bonus and a split on the same day`;
+    warn(`${symbol}: ${reason}; used a total factor of ${+sp.ratio.toFixed(4)} on ${sp.date}`);
+    notes.push({ symbol, date: sp.date, yahoo_factor: yahooFactor, factor: +sp.ratio.toFixed(4), kind: 'corrected', reason, trades: group.length });
   }
   return notes;
 }

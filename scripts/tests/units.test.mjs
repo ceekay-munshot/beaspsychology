@@ -1,7 +1,7 @@
 // Unit tests for the pieces that do not need the network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { extractJsonArray, validateThemeItems, parseCsv } from '../lib/themes.mjs';
+import { extractJsonArray, validateThemeItems, parseCsv, dailyResetBasket } from '../lib/themes.mjs';
 import { callClaude, modelChain, DEFAULT_MODEL_CHAIN } from '../lib/bedrock.mjs';
 import { valuationCheck, trafficLight } from '../lib/checks.mjs';
 import { positionMeter, positionBand, sma, idxOnOrBefore } from '../lib/series.mjs';
@@ -71,6 +71,49 @@ test('traffic light: buy and sell signs, not enough data', () => {
   assert.equal(sell.text, 'Panic sell');
   const thin = trafficLight({ side: 'Buy' }, { ...c, above_200d: { value: null }, pe_vs_3y: { value: null }, pb_vs_5y: { value: null }, vix_above_15: { value: null } }, 'smallcap250');
   assert.equal(thin.label, 'not_enough_data');
+  assert.equal(trafficLight({ side: 'Buy' }, { ...c, prelisting: true }, 'smallcap250').text, 'Bought before listing (IPO)');
+});
+
+test('traffic light cut-offs: ≥0.66 green, ≤0.34 red, otherwise Mixed', () => {
+  // five answerable signs (P/B unanswerable): vary how many are good for a buy
+  const mk = (good) => {
+    const flags = [true, true, true, true, true].map((_, i) => i < good);
+    return {
+      prelisting: false,
+      above_100d: { value: !flags[0] },
+      above_200d: { value: !flags[1] },
+      pe_vs_3y: { value: !flags[2] },
+      pe_vs_5y: { value: null },
+      pb_vs_3y: { value: null },
+      pb_vs_5y: { value: null },
+      vix_above_15: { value: flags[3] },
+      markets: { smallcap250: { up_3m: !flags[4] } },
+    };
+  };
+  const lab = (good) => trafficLight({ side: 'Buy' }, mk(good), 'smallcap250').label;
+  assert.equal(lab(4), 'green'); // 0.8
+  assert.equal(lab(3), 'amber'); // 0.6 → Mixed now
+  assert.equal(lab(2), 'amber'); // 0.4 → Mixed now
+  assert.equal(lab(1), 'red'); // 0.2
+  // 2 of 3 = 0.667 → green, 1 of 3 = 0.333 → red
+  const three = { ...mk(2), above_200d: { value: null }, pe_vs_3y: { value: null } };
+  assert.equal(trafficLight({ side: 'Buy' }, three, 'smallcap250').answerable, 3);
+});
+
+test('daily-reset basket: average daily move, joins on listing, ignores ±25% jumps', () => {
+  const b = dailyResetBasket(
+    [
+      { sym: 'A', s: { dates: ['2021-01-04', '2021-01-05', '2021-01-06'], close: [100, 110, 121] } },
+      { sym: 'B', s: { dates: ['2021-01-05', '2021-01-06'], close: [50, 100] } },
+      { sym: 'C', s: { dates: ['2021-01-04', '2021-01-05', '2021-01-06'], close: [10, 10, 11] } },
+    ],
+    '2021-01-01'
+  );
+  assert.deepEqual(b.dates, ['2021-01-04', '2021-01-05', '2021-01-06']);
+  assert.equal(b.close[0], 100);
+  assert.ok(Math.abs(b.close[1] - 105) < 1e-9); // (+10% + 0%) / 2
+  assert.ok(Math.abs(b.close[2] - 115.5) < 1e-9); // B's +100% ignored → (+10% + 10%) / 2
+  assert.equal(b.ignored.length, 1);
 });
 
 test('money flows: new-money buys need ≥5 companies and ≥$200K in the 7 days before', () => {

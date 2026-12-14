@@ -164,11 +164,17 @@ const SIGN_TEXT = {
   },
 };
 
+/** Cut-offs: green = at least two-thirds of answerable signs good, red = one-third or fewer, else Mixed. */
+export const GREEN_AT = 0.66;
+export const RED_AT = 0.34;
+export const PRELISTING_TEXT = 'Bought before listing (IPO)';
+
 const pick = (a, b) => (a?.value != null ? a.value : b?.value != null ? b.value : null);
 
-/** Traffic-light label for one decision under one market (§9). */
+/** Traffic-light label for one decision under one market (§9, cut-offs revised: ≥0.66 green, ≤0.34 red). */
 export function trafficLight(d, c, market) {
-  if (c.prelisting || !c.above_100d) return { label: 'not_enough_data', text: 'Not enough data', score: null, met: [], missed: [], answerable: 0 };
+  if (c.prelisting) return { label: 'not_enough_data', text: PRELISTING_TEXT, score: null, met: [], missed: [], answerable: 0 };
+  if (!c.above_100d) return { label: 'not_enough_data', text: 'Not enough data', score: null, met: [], missed: [], answerable: 0 };
   // "condition true" values for a BUY's good sign; a SELL's good sign is the opposite
   const raw = {
     below_100d: c.above_100d.value == null ? null : !c.above_100d.value,
@@ -196,10 +202,10 @@ export function trafficLight(d, c, market) {
   if (answerable < 3) return { label: 'not_enough_data', text: 'Not enough data', score: null, met, missed, answerable };
   const score = met.length / answerable;
   let label, text;
-  if (score >= 0.6) {
+  if (score >= GREEN_AT) {
     label = 'green';
     text = d.side === 'Buy' ? 'Smart buy' : 'Sold high';
-  } else if (score <= 0.4) {
+  } else if (score <= RED_AT) {
     label = 'red';
     text = d.side === 'Buy' ? 'Chased the rally' : 'Panic sell';
   } else {
