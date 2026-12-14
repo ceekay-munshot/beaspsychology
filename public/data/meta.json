@@ -1,0 +1,1124 @@
+{
+  "generated_at": "2026-12-14T08:01:32.758Z",
+  "source_file": "Report_Purchases_and_Sales_Till_29102026.xlsx",
+  "fund": "Dovetail Global Fund PCC - Beas Capital",
+  "report_updated_through": "10/30/2026 18:15:51",
+  "period": {
+    "from": "2022-01-04",
+    "to": "2026-10-29",
+    "raw": "Reporting Period: 01/04/2022 - 10/29/2026"
+  },
+  "trades_till": "2026-09-30",
+  "first_trade": "2022-01-06",
+  "prices_as_of": "2026-12-14",
+  "counts": {
+    "sheet_rows": 2169,
+    "transactions": 539,
+    "buy_fills": 375,
+    "sell_fills": 96,
+    "spotfx": 68,
+    "isins": 40,
+    "companies": 36,
+    "decisions": 458,
+    "buy_decisions": 369,
+    "sell_decisions": 89,
+    "book_amount_total": 3357049.4
+  },
+  "validation": [
+    {
+      "key": "line2_follows",
+      "label": "Every trade line has its second line",
+      "ok": true,
+      "detail": "539 of 539"
+    },
+    {
+      "key": "no_unexplained_rows",
+      "label": "No unexplained rows",
+      "ok": true,
+      "detail": "0 unexplained rows"
+    },
+    {
+      "key": "total_matches",
+      "label": "Book Amount adds up to the sheet total",
+      "ok": true,
+      "detail": "sum 3357049.40 vs sheet 3357049.40"
+    },
+    {
+      "key": "known_types",
+      "label": "Only Buy, Sell and SpotFX rows",
+      "ok": true,
+      "detail": "375 Buy · 96 Sell · 68 SpotFX"
+    }
+  ],
+  "excel_exceptions": "Exceptions: 0 Accounting Errors",
+  "markets": {
+    "smallcap250": {
+      "name": "Nifty Smallcap 250",
+      "color": "#8B5CF6",
+      "from": "2016-01-01"
+    },
+    "nifty50": {
+      "name": "Nifty 50",
+      "color": "#6366F1",
+      "from": "2016-01-04"
+    },
+    "midcap150": {
+      "name": "Nifty Midcap 150",
+      "color": "#0EA5E9",
+      "from": "2019-01-14"
+    }
+  },
+  "horizons": {
+    "3m": 63,
+    "6m": 126,
+    "12m": 252
+  },
+  "coverage": [
+    {
+      "symbol": "360ONE",
+      "name": "360 ONE WAM",
+      "isins": [
+        "INE466L01020",
+        "INE466L01038"
+      ],
+      "exchange": "NSE",
+      "price_from": "2019-09-19",
+      "nse_from": "2019-09-19",
+      "bse_days_added": 0,
+      "splits": [
+        "2023-03-02 2:1 (×2 from trade prices)"
+      ],
+      "pe_points": 378,
+      "pb_points": 374,
+      "pe_from": "2019-09-20",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 19,
+      "buys": 10,
+      "sells": 9,
+      "first_trade": "2022-03-14",
+      "checks_answered_pct": 73.7,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.5,
+      "screener_url": "/company/360ONE/consolidated/"
+    },
+    {
+      "symbol": "ARVINDFASN",
+      "name": "Arvind Fashions",
+      "isins": [
+        "INE955V01021"
+      ],
+      "exchange": "NSE",
+      "price_from": "2019-03-08",
+      "nse_from": "2019-03-08",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 176,
+      "pb_points": 388,
+      "pe_from": "2019-05-17",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 14,
+      "buys": 12,
+      "sells": 2,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 61.9,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.3,
+      "screener_url": "/company/ARVINDFASN/consolidated/"
+    },
+    {
+      "symbol": "ASTRAL",
+      "name": "Astral",
+      "isins": [
+        "INE006I01046"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2019-09-16 5:4",
+        "2021-03-18 4:3",
+        "2023-03-14 4:3"
+      ],
+      "pe_points": 522,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 10,
+      "buys": 9,
+      "sells": 1,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.2,
+      "screener_url": "/company/ASTRAL/consolidated/"
+    },
+    {
+      "symbol": "CMSINFO",
+      "name": "CMS Info Systems",
+      "isins": [
+        "INE925R01014"
+      ],
+      "exchange": "NSE",
+      "price_from": "2021-12-31",
+      "nse_from": "2021-12-31",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 260,
+      "pb_points": 241,
+      "pe_from": "2021-12-31",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 14,
+      "buys": 13,
+      "sells": 1,
+      "first_trade": "2024-10-29",
+      "checks_answered_pct": 59.5,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.5,
+      "screener_url": "/company/CMSINFO/consolidated/"
+    },
+    {
+      "symbol": "CREDITACC",
+      "name": "CreditAccess Grameen",
+      "isins": [
+        "INE741K01010"
+      ],
+      "exchange": "NSE",
+      "price_from": "2018-08-23",
+      "nse_from": "2018-08-23",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 397,
+      "pb_points": 398,
+      "pe_from": "2019-05-10",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 6,
+      "buys": 6,
+      "sells": 0,
+      "first_trade": "2025-02-05",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.3,
+      "screener_url": "/company/CREDITACC/"
+    },
+    {
+      "symbol": "CSBBANK",
+      "name": "CSB Bank",
+      "isins": [
+        "INE679A01013"
+      ],
+      "exchange": "NSE",
+      "price_from": "2019-12-04",
+      "nse_from": "2019-12-04",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 319,
+      "pb_points": 340,
+      "pe_from": "2020-10-23",
+      "valuation_basis": "standalone/standalone",
+      "decisions": 18,
+      "buys": 18,
+      "sells": 0,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 52.8,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.6,
+      "screener_url": "/company/CSBBANK/"
+    },
+    {
+      "symbol": "CUB",
+      "name": "City Union Bank",
+      "isins": [
+        "INE491A01021"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2017-07-13 11:10",
+        "2018-07-10 11:10",
+        "2026-06-12 4:3"
+      ],
+      "pe_points": 522,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "standalone/standalone",
+      "decisions": 18,
+      "buys": 17,
+      "sells": 1,
+      "first_trade": "2023-02-15",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/CUB/"
+    },
+    {
+      "symbol": "DIGITIDE",
+      "name": "Digitide Solutions",
+      "isins": [
+        "INE0U4701011"
+      ],
+      "exchange": "NSE",
+      "price_from": "2025-06-11",
+      "nse_from": "2025-06-11",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 58,
+      "pb_points": 59,
+      "pe_from": "2025-11-07",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 4,
+      "buys": 3,
+      "sells": 1,
+      "first_trade": "2025-06-24",
+      "checks_answered_pct": 8.3,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 1.6,
+      "screener_url": "/company/DIGITIDE/consolidated/"
+    },
+    {
+      "symbol": "E2E",
+      "name": "E2E Networks",
+      "isins": [
+        "INE255Z01019",
+        "INE255Z01027"
+      ],
+      "exchange": "NSE",
+      "price_from": "2018-05-29",
+      "nse_from": "2018-05-29",
+      "bse_days_added": 0,
+      "splits": [
+        "2026-06-05 10:1"
+      ],
+      "pe_points": 366,
+      "pb_points": 373,
+      "pe_from": "2018-05-18",
+      "valuation_basis": "standalone/standalone (consolidated history too short)",
+      "decisions": 16,
+      "buys": 3,
+      "sells": 13,
+      "first_trade": "2024-09-19",
+      "checks_answered_pct": 97.9,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.7,
+      "screener_url": "/company/E2E/"
+    },
+    {
+      "symbol": "ENDURANCE",
+      "name": "Endurance Technologies",
+      "isins": [
+        "INE913H01037"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-10-19",
+      "nse_from": "2016-10-19",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 522,
+      "pb_points": 495,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 17,
+      "buys": 15,
+      "sells": 2,
+      "first_trade": "2022-01-17",
+      "checks_answered_pct": 97.1,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.5,
+      "screener_url": "/company/ENDURANCE/consolidated/"
+    },
+    {
+      "symbol": "ENTERO",
+      "name": "Entero Healthcare",
+      "isins": [
+        "INE010601016"
+      ],
+      "exchange": "NSE",
+      "price_from": "2024-02-16",
+      "nse_from": "2024-02-16",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 134,
+      "pb_points": 134,
+      "pe_from": "2024-05-31",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 9,
+      "buys": 9,
+      "sells": 0,
+      "first_trade": "2024-04-19",
+      "checks_answered_pct": 13,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/ENTERO/consolidated/"
+    },
+    {
+      "symbol": "EUREKAFORB",
+      "name": "Eureka Forbes",
+      "isins": [
+        "INE0KCE01017"
+      ],
+      "exchange": "NSE+BSE",
+      "price_from": "2022-03-16",
+      "nse_from": "2024-09-11",
+      "bse_days_added": 612,
+      "splits": [],
+      "pe_points": 214,
+      "pb_points": 238,
+      "pe_from": "2022-11-18",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 13,
+      "buys": 13,
+      "sells": 0,
+      "first_trade": "2023-12-26",
+      "checks_answered_pct": 42.3,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.7,
+      "screener_url": "/company/EUREKAFORB/"
+    },
+    {
+      "symbol": "GLOBUSSPR",
+      "name": "Globus Spirits",
+      "isins": [
+        "INE615I01010"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 509,
+      "pb_points": 470,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 9,
+      "buys": 8,
+      "sells": 1,
+      "first_trade": "2022-09-29",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.5,
+      "screener_url": "/company/GLOBUSSPR/consolidated/"
+    },
+    {
+      "symbol": "HDFCLIFE",
+      "name": "HDFC Life",
+      "isins": [
+        "INE795G01014"
+      ],
+      "exchange": "NSE",
+      "price_from": "2017-11-17",
+      "nse_from": "2017-11-17",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 474,
+      "pb_points": 453,
+      "pe_from": "2017-11-17",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 11,
+      "buys": 11,
+      "sells": 0,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 87.9,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.2,
+      "screener_url": "/company/HDFCLIFE/consolidated/"
+    },
+    {
+      "symbol": "ICICIBANK",
+      "name": "ICICI Bank",
+      "isins": [
+        "INE090A01021"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2017-06-20 11:10"
+      ],
+      "pe_points": 522,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 14,
+      "buys": 14,
+      "sells": 0,
+      "first_trade": "2022-02-24",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/ICICIBANK/consolidated/"
+    },
+    {
+      "symbol": "ICRA",
+      "name": "ICRA",
+      "isins": [
+        "INE725G01011"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 523,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 10,
+      "buys": 10,
+      "sells": 0,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.3,
+      "screener_url": "/company/ICRA/consolidated/"
+    },
+    {
+      "symbol": "INDUSINDBK",
+      "name": "IndusInd Bank",
+      "isins": [
+        "INE095A01012"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 496,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 10,
+      "buys": 10,
+      "sells": 0,
+      "first_trade": "2026-01-06",
+      "checks_answered_pct": 66.7,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.3,
+      "screener_url": "/company/INDUSINDBK/consolidated/"
+    },
+    {
+      "symbol": "KIMS",
+      "name": "KIMS Hospitals",
+      "isins": [
+        "INE967H01017",
+        "INE967H01025"
+      ],
+      "exchange": "NSE",
+      "price_from": "2021-06-28",
+      "nse_from": "2021-06-28",
+      "bse_days_added": 0,
+      "splits": [
+        "2024-09-13 5:1"
+      ],
+      "pe_points": 285,
+      "pb_points": 264,
+      "pe_from": "2021-07-02",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 18,
+      "buys": 16,
+      "sells": 2,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 45.4,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/KIMS/consolidated/"
+    },
+    {
+      "symbol": "LANDMARK",
+      "name": "Landmark Cars",
+      "isins": [
+        "INE559R01029"
+      ],
+      "exchange": "NSE",
+      "price_from": "2022-12-23",
+      "nse_from": "2022-12-23",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 208,
+      "pb_points": 201,
+      "pe_from": "2022-12-23",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 17,
+      "buys": 15,
+      "sells": 2,
+      "first_trade": "2023-07-17",
+      "checks_answered_pct": 34.3,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.5,
+      "screener_url": "/company/LANDMARK/consolidated/"
+    },
+    {
+      "symbol": "MANKIND",
+      "name": "Mankind Pharma",
+      "isins": [
+        "INE634S01028"
+      ],
+      "exchange": "NSE",
+      "price_from": "2023-05-09",
+      "nse_from": "2023-05-09",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 188,
+      "pb_points": 164,
+      "pe_from": "2023-05-12",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 7,
+      "buys": 7,
+      "sells": 0,
+      "first_trade": "2025-03-19",
+      "checks_answered_pct": 40.5,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.1,
+      "screener_url": "/company/MANKIND/consolidated/"
+    },
+    {
+      "symbol": "NAUKRI",
+      "name": "Info Edge (Naukri)",
+      "isins": [
+        "INE663F01024"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2025-05-07 5:1"
+      ],
+      "pe_points": 358,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 11,
+      "buys": 9,
+      "sells": 2,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.2,
+      "screener_url": "/company/NAUKRI/consolidated/"
+    },
+    {
+      "symbol": "PDSL",
+      "name": "PDS",
+      "isins": [
+        "INE111Q01013",
+        "INE111Q01021"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2022-08-26 5:1"
+      ],
+      "pe_points": 475,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 14,
+      "buys": 11,
+      "sells": 3,
+      "first_trade": "2022-01-17",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 1,
+      "screener_url": "/company/PDSL/consolidated/"
+    },
+    {
+      "symbol": "PERMAGN",
+      "name": "Permanent Magnets",
+      "isins": [
+        "INE418E01018"
+      ],
+      "exchange": "NSE+BSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2026-08-18",
+      "bse_days_added": 2621,
+      "splits": [],
+      "pe_points": 523,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "standalone (consolidated history too short)/standalone (consolidated history too short)",
+      "decisions": 29,
+      "buys": 19,
+      "sells": 10,
+      "first_trade": "2024-04-04",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.5,
+      "screener_url": "/company/PERMAGN/consolidated/"
+    },
+    {
+      "symbol": "POLYCAB",
+      "name": "Polycab",
+      "isins": [
+        "INE455K01017"
+      ],
+      "exchange": "NSE",
+      "price_from": "2019-04-16",
+      "nse_from": "2019-04-16",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 400,
+      "pb_points": 374,
+      "pe_from": "2019-04-18",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 11,
+      "buys": 9,
+      "sells": 2,
+      "first_trade": "2024-01-16",
+      "checks_answered_pct": 93.9,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.1,
+      "screener_url": "/company/POLYCAB/consolidated/"
+    },
+    {
+      "symbol": "POLYMED",
+      "name": "Poly Medicure",
+      "isins": [
+        "INE205C01021"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2017-03-24 2:1"
+      ],
+      "pe_points": 522,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 15,
+      "buys": 12,
+      "sells": 3,
+      "first_trade": "2022-08-16",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.8,
+      "screener_url": "/company/POLYMED/consolidated/"
+    },
+    {
+      "symbol": "PVRINOX",
+      "name": "PVR INOX",
+      "isins": [
+        "INE191H01014"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 236,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 3,
+      "buys": 2,
+      "sells": 1,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 66.7,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.1,
+      "screener_url": "/company/PVRINOX/consolidated/"
+    },
+    {
+      "symbol": "QUESS",
+      "name": "Quess Corp",
+      "isins": [
+        "INE615P01015"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-07-12",
+      "nse_from": "2016-07-12",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 523,
+      "pb_points": 517,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 23,
+      "buys": 22,
+      "sells": 1,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/QUESS/consolidated/"
+    },
+    {
+      "symbol": "RELAXO",
+      "name": "Relaxo Footwears",
+      "isins": [
+        "INE131B01039"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2019-06-26 2:1"
+      ],
+      "pe_points": 523,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "standalone/standalone",
+      "decisions": 10,
+      "buys": 8,
+      "sells": 2,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/RELAXO/"
+    },
+    {
+      "symbol": "RELIGARE",
+      "name": "Religare Enterprises",
+      "isins": [
+        "INE621H01010"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 158,
+      "pb_points": 423,
+      "pe_from": "2023-11-03",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 7,
+      "buys": 7,
+      "sells": 0,
+      "first_trade": "2026-09-01",
+      "checks_answered_pct": 83.3,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.2,
+      "screener_url": "/company/RELIGARE/consolidated/"
+    },
+    {
+      "symbol": "SAFARI",
+      "name": "Safari Industries",
+      "isins": [
+        "INE429E01023"
+      ],
+      "exchange": "NSE",
+      "price_from": "2019-09-12",
+      "nse_from": "2019-09-12",
+      "bse_days_added": 0,
+      "splits": [
+        "2023-12-12 2:1"
+      ],
+      "pe_points": 459,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 12,
+      "buys": 10,
+      "sells": 2,
+      "first_trade": "2022-01-06",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.2,
+      "screener_url": "/company/SAFARI/consolidated/"
+    },
+    {
+      "symbol": "SAMHI",
+      "name": "SAMHI Hotels",
+      "isins": [
+        "INE08U801020"
+      ],
+      "exchange": "NSE",
+      "price_from": "2023-09-22",
+      "nse_from": "2023-09-22",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 110,
+      "pb_points": 163,
+      "pe_from": "2024-11-08",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 13,
+      "buys": 12,
+      "sells": 1,
+      "first_trade": "2025-04-29",
+      "checks_answered_pct": 33.3,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/SAMHI/consolidated/"
+    },
+    {
+      "symbol": "SBFC",
+      "name": "SBFC Finance",
+      "isins": [
+        "INE423Y01016"
+      ],
+      "exchange": "NSE",
+      "price_from": "2023-08-16",
+      "nse_from": "2023-08-16",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 175,
+      "pb_points": 165,
+      "pe_from": "2023-08-18",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 13,
+      "buys": 5,
+      "sells": 8,
+      "first_trade": "2023-06-22",
+      "checks_answered_pct": 29.5,
+      "prelisting_trades": 1,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/SBFC/"
+    },
+    {
+      "symbol": "TCS",
+      "name": "TCS",
+      "isins": [
+        "INE467B01029"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2018-05-31 2:1"
+      ],
+      "pe_points": 522,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 7,
+      "buys": 5,
+      "sells": 2,
+      "first_trade": "2022-03-07",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.4,
+      "screener_url": "/company/TCS/consolidated/"
+    },
+    {
+      "symbol": "TIINDIA",
+      "name": "Tube Investments",
+      "isins": [
+        "INE974X01010"
+      ],
+      "exchange": "NSE",
+      "price_from": "2017-11-02",
+      "nse_from": "2017-11-02",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 476,
+      "pb_points": 440,
+      "pe_from": "2017-11-03",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 3,
+      "buys": 3,
+      "sells": 0,
+      "first_trade": "2026-05-07",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.6,
+      "screener_url": "/company/TIINDIA/consolidated/"
+    },
+    {
+      "symbol": "VIPIND",
+      "name": "VIP Industries",
+      "isins": [
+        "INE054A01027"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [],
+      "pe_points": 335,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 20,
+      "buys": 6,
+      "sells": 14,
+      "first_trade": "2025-06-11",
+      "checks_answered_pct": 66.7,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.8,
+      "screener_url": "/company/VIPIND/consolidated/"
+    },
+    {
+      "symbol": "ZENSARTECH",
+      "name": "Zensar Technologies",
+      "isins": [
+        "INE520A01027"
+      ],
+      "exchange": "NSE",
+      "price_from": "2016-01-01",
+      "nse_from": "2016-01-01",
+      "bse_days_added": 0,
+      "splits": [
+        "2018-09-07 5:1"
+      ],
+      "pe_points": 522,
+      "pb_points": 523,
+      "pe_from": "2016-12-16",
+      "valuation_basis": "consolidated/consolidated",
+      "decisions": 13,
+      "buys": 10,
+      "sells": 3,
+      "first_trade": "2022-05-12",
+      "checks_answered_pct": 100,
+      "prelisting_trades": 0,
+      "median_price_gap_pct": 0.5,
+      "screener_url": "/company/ZENSARTECH/consolidated/"
+    }
+  ],
+  "price_factors": [
+    {
+      "symbol": "360ONE",
+      "name": "360 ONE WAM",
+      "date": "2023-03-02",
+      "factor": 4,
+      "yahoo_factor": 2,
+      "kind": "corrected",
+      "reason": "Yahoo lists only a 2:1 split here, but even after that the 8 earlier trades sat at 2× Yahoo's price — most likely a bonus and a split on the same day",
+      "trades_adjusted": 8
+    },
+    {
+      "symbol": "ASTRAL",
+      "name": "Astral",
+      "date": "2023-03-14",
+      "factor": 1.3333,
+      "yahoo_factor": 1.3333,
+      "kind": "yahoo",
+      "reason": "Split or bonus (4:3) listed by Yahoo; earlier trade prices divided by 1.3333",
+      "trades_adjusted": 6
+    },
+    {
+      "symbol": "CUB",
+      "name": "City Union Bank",
+      "date": "2026-06-12",
+      "factor": 1.3333,
+      "yahoo_factor": 1.3333,
+      "kind": "yahoo",
+      "reason": "Split or bonus (4:3) listed by Yahoo; earlier trade prices divided by 1.3333",
+      "trades_adjusted": 17
+    },
+    {
+      "symbol": "E2E",
+      "name": "E2E Networks",
+      "date": "2026-06-05",
+      "factor": 10,
+      "yahoo_factor": 10,
+      "kind": "yahoo",
+      "reason": "Split or bonus (10:1) listed by Yahoo; earlier trade prices divided by 10",
+      "trades_adjusted": 3
+    },
+    {
+      "symbol": "KIMS",
+      "name": "KIMS Hospitals",
+      "date": "2024-09-13",
+      "factor": 5,
+      "yahoo_factor": 5,
+      "kind": "yahoo",
+      "reason": "Split or bonus (5:1) listed by Yahoo; earlier trade prices divided by 5",
+      "trades_adjusted": 13
+    },
+    {
+      "symbol": "NAUKRI",
+      "name": "Info Edge (Naukri)",
+      "date": "2025-05-07",
+      "factor": 5,
+      "yahoo_factor": 5,
+      "kind": "yahoo",
+      "reason": "Split or bonus (5:1) listed by Yahoo; earlier trade prices divided by 5",
+      "trades_adjusted": 11
+    },
+    {
+      "symbol": "PDSL",
+      "name": "PDS",
+      "date": "2022-08-26",
+      "factor": 5,
+      "yahoo_factor": 5,
+      "kind": "yahoo",
+      "reason": "Split or bonus (5:1) listed by Yahoo; earlier trade prices divided by 5",
+      "trades_adjusted": 6
+    },
+    {
+      "symbol": "SAFARI",
+      "name": "Safari Industries",
+      "date": "2023-12-12",
+      "factor": 2,
+      "yahoo_factor": 2,
+      "kind": "yahoo",
+      "reason": "Split or bonus (2:1) listed by Yahoo; earlier trade prices divided by 2",
+      "trades_adjusted": 7
+    }
+  ],
+  "tagged_trades": [
+    {
+      "id": "2023-06-22-SBFC-B",
+      "name": "SBFC Finance",
+      "side": "Buy",
+      "date": "2023-06-22",
+      "tags": [
+        {
+          "kind": "ipo",
+          "text": "Bought before listing (IPO)"
+        }
+      ],
+      "own_choice": true,
+      "price_vs_close": null
+    },
+    {
+      "id": "2024-09-19-E2E-B",
+      "name": "E2E Networks",
+      "side": "Buy",
+      "date": "2024-09-19",
+      "tags": [
+        {
+          "kind": "special_deal",
+          "text": "Special deal (preferential allotment)"
+        }
+      ],
+      "own_choice": true,
+      "price_vs_close": -39.1
+    }
+  ],
+  "flows": {
+    "in_count": 60,
+    "out_count": 8,
+    "in_usd": 16419344.28,
+    "out_usd": 1328938.46,
+    "new_money_buys": 116,
+    "withdrawal_sells": 0,
+    "own_choice_decisions": 342
+  },
+  "trial": {
+    "buys_above_100d": 39.9,
+    "sells_above_200d": 56.8,
+    "sells_pe_above_3y": 75.8,
+    "buys_vix_above_15": 54.1,
+    "sells_vix_above_15": 18,
+    "normal_day_vix_above_15": 37.7,
+    "new_money_buys": 116
+  },
+  "themes": {
+    "status": "pending",
+    "model": null,
+    "tagging": {
+      "status": "skipped_no_key",
+      "tagged": 0,
+      "waiting": 36
+    },
+    "rows_total": 36,
+    "rows_checked_by_human": 0,
+    "theme_count": 0
+  },
+  "bedrock_model": null,
+  "warnings": [
+    "360ONE: Yahoo lists only a 2:1 split here, but even after that the 8 earlier trades sat at 2× Yahoo's price — most likely a bonus and a split on the same day; used a total factor of 4 on 2023-03-02",
+    "Theme tagging skipped: BEDROCK_API_KEY is not set (36 companies waiting). The dashboard shows \"Being prepared\"."
+  ],
+  "build_seconds": 8
+}

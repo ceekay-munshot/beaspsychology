@@ -1,0 +1,33 @@
+{
+  "name": "beas-trading-psychology",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Trading Psychology dashboard for Beas Capital: were our buys and sells smart or emotional?",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "data": "node scripts/build-data.mjs",
+    "test": "node --test \"scripts/tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "echarts": "5.5.1",
+    "lucide-react": "0.456.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "autoprefixer": "10.4.20",
+    "exceljs": "4.4.0",
+    "postcss": "8.4.49",
+    "tailwindcss": "3.4.15",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}

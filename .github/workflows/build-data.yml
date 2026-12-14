@@ -1,0 +1,82 @@
+name: Build data
+
+on:
+  push:
+    paths:
+      - 'data/raw/**'
+      - 'data/themes.csv'
+      - 'data/stock-master.json'
+      - 'scripts/**'
+  schedule:
+    - cron: '41 1 * * 0' # Sundays 01:41 UTC
+  workflow_dispatch:
+    inputs:
+      force_themes:
+        description: 'Re-tag every sector/theme row that is not checked by a human'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Downloads are cached between runs so a temporary block by a data source falls back to the last copy.
+      - name: Restore download cache
+        uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: data-cache-${{ github.run_id }}
+          restore-keys: data-cache-
+
+      - name: Build data
+        env:
+          BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          BEDROCK_MODEL_IDS: ${{ vars.BEDROCK_MODEL_IDS }}
+          FORCE_THEMES: ${{ inputs.force_themes && 'true' || 'false' }}
+        run: npm run data
+
+      - name: Test
+        run: npm test
+
+      - name: Commit refreshed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data data/themes.csv data/stock-master.json
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          git commit -m "Data refresh ($(date -u +%F))"
+          BRANCH="${GITHUB_REF_NAME}"
+          for attempt in 1 2 3 4; do
+            if git fetch origin "$BRANCH" && git rebase "origin/$BRANCH" && git push origin "HEAD:$BRANCH"; then
+              echo "Pushed on attempt $attempt."
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * attempt * 5))
+          done
+          echo "Could not push after 4 attempts."
+          exit 1
