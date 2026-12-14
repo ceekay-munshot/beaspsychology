@@ -1,0 +1,9 @@
+// Cloudflare Workers static assets config. Build with `npm run build`; output goes to ./dist.
+{
+  "name": "beas-trading-psychology",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
