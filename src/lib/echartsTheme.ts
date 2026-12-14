@@ -94,7 +94,7 @@ export function htmlTooltip(build: (params: unknown) => TipContent | null, trigg
     backgroundColor: 'transparent',
     borderWidth: 0,
     padding: 0,
-    extraCssText: 'box-shadow:none;',
+    extraCssText: 'box-shadow:none;white-space:normal;',
     formatter: (p: unknown) => {
       const c = build(p);
       return c ? tooltipHtml(c) : '';
@@ -106,7 +106,7 @@ export function htmlTooltip(build: (params: unknown) => TipContent | null, trigg
 export const thinInterval = (n: number, max = 7) => Math.max(0, Math.ceil(n / max) - 1);
 
 /** Hover: the hovered series stays bright, the rest fade. Spread into every series. */
-export const focusSeries = { emphasis: { focus: 'series' as const }, blur: { itemStyle: { opacity: 0.25 }, lineStyle: { opacity: 0.25 } } };
+export const focusSeries = { emphasis: { focus: 'series' as const }, blur: { itemStyle: { opacity: 0.35 }, lineStyle: { opacity: 0.35 } } };
 
 /** A standard grid that leaves room for the top legend. */
 export const baseGrid = { left: 8, right: 8, top: 36, bottom: 8, containLabel: true };

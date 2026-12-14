@@ -69,3 +69,39 @@ export function ramp(hex: string, t: number): string {
 
 /** Text colour that stays readable on a ramp cell. */
 export const rampText = (t: number) => (t > 0.55 ? '#FFFFFF' : C.ink);
+
+// ---- Phase 2 additions ----
+
+/** Extra hues used for "Cheap" / "Calm" tints and soft verdict shades. */
+export const X = {
+  teal: '#14B8A6',
+  greenSoft: '#86EFAC',
+  redSoft: '#FCA5A5',
+  slateSoft: '#CBD5E1',
+  moneyIn: '#6366F1',
+  moneyOut: '#F97316',
+  pricey: '#F97316',
+  cheap: '#14B8A6',
+  scared: '#F97316',
+  calm: '#14B8A6',
+} as const;
+
+/** Answer-banner gradient per tab. */
+export const TAB_GRADIENT: Record<string, { from: string; to: string }> = {
+  checklist: { from: '#6366F1', to: '#8B5CF6' },
+  timing: { from: '#10B981', to: '#14B8A6' },
+  mood: { from: '#F97316', to: '#EC4899' },
+  cycles: { from: '#14B8A6', to: '#06B6D4' },
+  book: { from: '#8B5CF6', to: '#EC4899' },
+};
+
+/** Colours for the traffic-light labels (Smallcap/Nifty/Midcap independent). */
+export const VERDICT_COLOR = {
+  'Smart buy': C.smart,
+  'Sold high': C.smart,
+  Mixed: C.mixed,
+  'Chased the rally': C.risky,
+  'Panic sell': C.risky,
+  'Not enough data': C.na,
+  'Bought before listing (IPO)': X.slateSoft,
+} as const;

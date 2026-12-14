@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ShoppingBag, HandCoins, Flame, BarChart3 } from 'lucide-react';
 import type { AppData, Trade } from '../../lib/types';
 import { useFilteredTrades } from '../../lib/state';
 import { C, MARKET_COLOR, ramp, rampText } from '../../lib/palette';
 import { MONTHS, MONTHS_LONG, money, num, move, monthLabel } from '../../lib/format';
-import { Card, CardHeader, PageHeader, StatChip } from '../../components/ui/Card';
+import { Card, CardHeader } from '../../components/ui/Card';
+import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
 import { Segmented } from '../../components/ui/Controls';
 import { ScrollFade } from '../../components/ui/ScrollFade';
 import { MoveRight } from 'lucide-react';
@@ -99,21 +100,29 @@ export default function ByMonth({ data }: { data: AppData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agg, isCount]);
 
+  const banner = useMemo(() => {
+    let best: MonthAgg | null = null;
+    for (const a of agg.values()) if (a.month === 0 && (!best || val(a.buy) + val(a.sell) > val(best.buy) + val(best.sell))) best = a;
+    if (!best) return 'No trades in this view';
+    const v = val(best.buy) + val(best.sell);
+    if (filters.year !== 'all') return `${best.year}: ${fmt(val(best.buy))} ${isCount ? 'buys' : 'bought'}, ${fmt(val(best.sell))} ${isCount ? 'sells' : 'sold'}`;
+    return isCount ? `${best.year} was our busiest year: ${fmt(v)} trades` : `${best.year} saw the most money moved: ${fmt(v)}`;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agg, isCount, filters.year, filters.ccy]);
+
   return (
     <div>
-      <PageHeader icon={CalendarDays} title="By Month" subtitle="When did we buy and sell, month by month?" />
-
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
-        <StatChip icon={ShoppingBag} label={isCount ? 'Buys' : 'Bought'} value={fmt(totals.b)} color={C.buy} />
-        <StatChip icon={HandCoins} label={isCount ? 'Sells' : 'Sold'} value={fmt(totals.s)} color={C.sell} />
-        <StatChip
-          className="col-span-2 sm:col-span-1"
+      <AnswerBanner tab="checklist" text={banner} />
+      <ChipStrip>
+        <Chip icon={ShoppingBag} value={fmt(totals.b)} label={isCount ? 'buys' : 'bought'} color={C.buy} />
+        <Chip icon={HandCoins} value={fmt(totals.s)} label={isCount ? 'sells' : 'sold'} color={C.sell} />
+        <Chip
           icon={Flame}
-          label="Busiest month"
-          value={totals.best ? `${monthLabel(totals.best.year, totals.best.month)} · ${fmt(val(totals.best.buy) + val(totals.best.sell))}` : '—'}
+          value={totals.best ? monthLabel(totals.best.year, totals.best.month) : '—'}
+          label={totals.best ? `busiest · ${fmt(val(totals.best.buy) + val(totals.best.sell))}` : 'busiest month'}
           color={C.mixed}
         />
-      </div>
+      </ChipStrip>
 
       <Card>
         <CardHeader
@@ -190,6 +199,7 @@ function Heatmap({
 }) {
   const [tip, setTip] = useState<{ x: number; y: number; content: TipContent } | null>(null);
   const [active, setActive] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
 
   const show = (e: React.MouseEvent, y: number, m: number, side: 'Buy' | 'Sell') => {
     setTip({ x: e.clientX, y: e.clientY, content: tipFor(y, m, side) });
@@ -232,7 +242,7 @@ function Heatmap({
   };
 
   return (
-    <div onMouseLeave={hide}>
+    <div ref={box} onMouseLeave={hide}>
     <ScrollFade fadeFrom="#FFFFFF" onScroll={hide}>
       <table className="w-full min-w-[760px] table-fixed border-separate" style={{ borderSpacing: 0 }}>
         <colgroup>
@@ -260,7 +270,7 @@ function Heatmap({
         </tbody>
       </table>
     </ScrollFade>
-      <FloatingTooltip tip={tip} />
+      <FloatingTooltip tip={tip} bounds={box} />
     </div>
   );
 }
@@ -334,13 +344,12 @@ function MonthBars({
     return {
       grid: { left: 8, right: 8, top: 36, bottom: 8, containLabel: true },
       legend: { data: ['Buys', 'Sells'] },
+      // item trigger: the header colour follows the hovered bar (buys emerald, sells rose)
       tooltip: htmlTooltip((p) => {
-        const arr = p as { dataIndex: number; seriesName: string }[];
-        const first = Array.isArray(arr) ? arr[0] : (p as { dataIndex: number; seriesName: string });
-        if (!first) return null;
-        const k = keys[first.dataIndex];
-        return tipFor(k.y, k.m, first.seriesName === 'Sells' ? 'Sell' : 'Buy');
-      }),
+        const q = p as { dataIndex: number; seriesName: string };
+        const k = keys[q.dataIndex];
+        return k ? tipFor(k.y, k.m, q.seriesName === 'Sells' ? 'Sell' : 'Buy') : null;
+      }, 'item'),
       xAxis: {
         type: 'category',
         data: labels,

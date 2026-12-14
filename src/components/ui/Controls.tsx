@@ -6,6 +6,8 @@ import { C } from '../../lib/palette';
 export interface Option<T extends string = string> {
   value: T;
   label: string;
+  /** shorter label for the closed button on phones */
+  short?: string;
   color?: string;
   hint?: string;
 }
@@ -15,9 +17,10 @@ export function Dropdown<T extends string>({
   value,
   options,
   onChange,
-  width = 180,
+  width,
   ariaLabel,
   icon,
+  className = '',
 }: {
   value: T;
   options: Option<T>[];
@@ -25,6 +28,7 @@ export function Dropdown<T extends string>({
   width?: number;
   ariaLabel?: string;
   icon?: ReactNode;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -36,7 +40,7 @@ export function Dropdown<T extends string>({
     if (!open || !btn.current) return;
     const place = () => {
       const r = btn.current!.getBoundingClientRect();
-      const w = Math.max(r.width, width);
+      const w = Math.max(r.width, width ?? 0, 180);
       setPos({ left: Math.min(r.left, window.innerWidth - w - 8), top: r.bottom + 6, width: w });
     };
     place();
@@ -71,13 +75,20 @@ export function Dropdown<T extends string>({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex h-9 shrink-0 items-center justify-between gap-2 rounded-xl border border-black/10 bg-white px-3 text-ctl font-semibold text-ink shadow-sm transition hover:border-brand/40 hover:shadow"
-        style={{ width }}
+        className={`flex h-9 shrink-0 items-center justify-between gap-2 rounded-xl border border-black/10 bg-white px-3 text-ctl font-semibold text-ink shadow-sm transition hover:border-brand/40 hover:shadow ${className}`}
+        style={width ? { width } : undefined}
       >
         <span className="flex min-w-0 items-center gap-2">
           {icon}
           {current?.color && <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: current.color }} />}
-          <span className="truncate">{current?.label ?? 'Select'}</span>
+          {current?.short ? (
+            <>
+              <span className="truncate sm:hidden">{current.short}</span>
+              <span className="hidden truncate sm:inline">{current.label}</span>
+            </>
+          ) : (
+            <span className="truncate">{current?.label ?? 'Select'}</span>
+          )}
         </span>
         <ChevronDown size={16} className={`shrink-0 text-grey transition ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -142,7 +153,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(o.value)}
-            className={`h-full whitespace-nowrap rounded-lg px-3 text-ctl font-semibold transition ${active ? 'bg-white shadow-sm' : 'text-grey hover:text-ink'}`}
+            className={`h-full whitespace-nowrap rounded-lg px-2.5 text-ctl font-semibold transition sm:px-3 ${active ? 'bg-white shadow-sm' : 'text-grey hover:text-ink'}`}
             style={active ? { color: o.color ?? C.brand } : undefined}
           >
             {o.label}

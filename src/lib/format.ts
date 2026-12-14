@@ -71,3 +71,13 @@ export function relativeTime(iso: string | null | undefined, now = Date.now()): 
   const mo = Math.round(d / 30);
   return `${mo} month${mo === 1 ? '' : 's'} ago`;
 }
+
+/** Compact money for axis labels: ₹30 Cr, ₹4.5 Cr, ₹45 L, $1.2M, $350K */
+export function moneyAxis(n: number, ccy: Ccy): string {
+  const a = Math.abs(n);
+  if (a === 0) return ccy === 'usd' ? '$0' : '₹0';
+  if (ccy === 'usd') return a >= 1e6 ? `$${+(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `$${Math.round(a / 1e3)}K` : `$${Math.round(a)}`;
+  if (a >= 1e7) return `₹${+(a / 1e7).toFixed(a >= 1e8 ? 0 : 1)} Cr`;
+  if (a >= 1e5) return `₹${+(a / 1e5).toFixed(0)} L`;
+  return `₹${Math.round(a / 1e3)}K`;
+}
