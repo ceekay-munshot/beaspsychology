@@ -1,5 +1,5 @@
 import { CalendarRange, BarChart3, Table2 } from 'lucide-react';
-import { useAppState, type Ccy, type Measure, type Scope, type ViewMode } from '../lib/state';
+import { useAppState, type Scope, type ViewMode } from '../lib/state';
 import { Dropdown, Segmented, type Option } from './ui/Controls';
 import { MARKET_COLOR, type MarketKey } from '../lib/palette';
 
@@ -49,24 +49,6 @@ export function ControlBar({ years }: { years: number[] }) {
         />
       </div>
       <div className="flex w-full items-center gap-2 sm:contents">
-        <Segmented<Measure>
-          ariaLabel="Count or amount"
-          value={filters.measure}
-          onChange={(v) => setFilter('measure', v)}
-          options={[
-            { value: 'count', label: 'Count' },
-            { value: 'amount', label: 'Amount' },
-          ]}
-        />
-        <Segmented<Ccy>
-          ariaLabel="Currency"
-          value={filters.ccy}
-          onChange={(v) => setFilter('ccy', v)}
-          options={[
-            { value: 'inr', label: '₹' },
-            { value: 'usd', label: '$' },
-          ]}
-        />
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:ml-auto sm:flex-none">
           <span className="hidden text-label font-semibold uppercase tracking-wide text-grey lg:inline">Market</span>
           <Dropdown ariaLabel="Market" value={filters.market} options={MARKET_OPTS} onChange={(v) => setFilter('market', v)} className="min-w-0 flex-1 sm:w-[216px] sm:flex-none" />
