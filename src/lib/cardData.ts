@@ -116,7 +116,7 @@ export function moneyModel(allTrades: Trade[], trades: Trade[], flows: Flow[], c
       a.outN++;
     }
   }
-  // new-money buys are counted from every trade, so the number stays true when "Own choices" hides them
+  // new-money buys are counted from every trade
   for (const t of allTrades) {
     const a = t.new_money && t.side === 'Buy' ? byMonth.get(t.trade_date.slice(0, 7)) : undefined;
     if (a) a.newMoneyBuys++;

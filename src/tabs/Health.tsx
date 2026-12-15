@@ -153,7 +153,6 @@ export default function Health({ data }: { data: AppData }) {
               ['Money out', `${meta.flows.out_count} × · ${usd(meta.flows.out_usd)}`],
               ['Buys with new investor money', num(meta.flows.new_money_buys)],
               ['Sells forced by investors taking money out', num(meta.flows.withdrawal_sells)],
-              ['Our own decisions', num(meta.flows.own_choice_decisions)],
             ].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-grey">{k}</dt>
@@ -277,7 +276,7 @@ export default function Health({ data }: { data: AppData }) {
                     </Badge>
                   ))}
                   <div className="mt-1 text-label text-grey">
-                    {t.side === 'Buy' ? 'Buy' : 'Sell'} · {t.own_choice ? 'kept in “Only our own decisions”' : 'hidden in “Only our own decisions”'}
+                    {t.side === 'Buy' ? 'Buy' : 'Sell'}
                     {t.price_vs_close != null ? ` · ${t.price_vs_close > 0 ? '+' : ''}${t.price_vs_close}% vs that day’s closing price` : ' · signs left blank'}
                   </div>
                 </li>

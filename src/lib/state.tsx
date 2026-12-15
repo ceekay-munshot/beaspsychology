@@ -15,7 +15,7 @@ export interface Filters {
   measure: Measure;
   ccy: Ccy;
   market: MarketKey;
-  /** show every card as a chart or as a table (each card can still flip on its own) */
+  /** show every card as a chart or as a table */
   view: ViewMode;
 }
 export const DEFAULT_FILTERS: Filters = { year: 'all', scope: 'all', measure: 'count', ccy: 'inr', market: 'smallcap250', view: 'charts' };
@@ -28,7 +28,8 @@ function sanitize(raw: Record<string, unknown>, base: Filters): Filters {
   const y = raw.year;
   if (y === 'all') f.year = 'all';
   else if (y != null && /^\d{4}$/.test(String(y))) f.year = Number(y);
-  if (raw.scope === 'all' || raw.scope === 'own') f.scope = raw.scope;
+  // every trade always counts, whether or not new investor money had just arrived (the switch was removed)
+  f.scope = 'all';
   // the dashboard always counts trades and shows rupees (the Count/Amount and ₹/$ switches were removed)
   f.measure = 'count';
   f.ccy = 'inr';
@@ -145,14 +146,14 @@ export function useAppState(): Ctx {
   return c;
 }
 
-/** Trades after the global Year and All/Own controls. Every chart uses this. */
+/** Trades after the global Year control. Every chart uses this. */
 export function useFilteredTrades(trades: Trade[]) {
   const { filters: all } = useAppState();
   const { year, scope, measure, ccy, market } = all;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const filters = useMemo(() => all, [year, scope, measure, ccy, market]);
   return useMemo(() => {
-    const list = trades.filter((t) => (filters.year === 'all' || t.year === filters.year) && (filters.scope === 'all' || t.own_choice));
+    const list = trades.filter((t) => filters.year === 'all' || t.year === filters.year);
     const amountOf = (t: Trade) => (filters.ccy === 'usd' ? t.value_usd : t.value_inr);
     const valueOf = (t: Trade) => (filters.measure === 'count' ? 1 : amountOf(t));
     return { trades: list, filters, amountOf, valueOf };
