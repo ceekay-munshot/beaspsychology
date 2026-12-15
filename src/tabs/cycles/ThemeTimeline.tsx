@@ -15,7 +15,7 @@ import { ROLE } from '../../lib/dataKeys';
 import { ROLE_HINT, ROLE_NAME, isDirect, vsMarketMid } from '../../lib/words';
 import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 import { ThemeDetail } from './ThemeDetail';
-import { STAGE_NAME, peakLine, useThemeStats, useThemesFile, type Stage, type ThemeStat } from './useThemes';
+import { STAGE_NAME, STAGE_SHORT, peakLine, useThemeStats, useThemesFile, type Stage, type ThemeStat } from './useThemes';
 
 type TFile = NonNullable<ReturnType<typeof useThemesFile>['file']>;
 const STAGE_TONE: Record<Stage, Tone> = { Early: 'good', Middle: 'mixed', 'Near the top': 'bad' };
@@ -336,7 +336,7 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
           header: 'Sector',
           sort: (s) => s.theme.name,
           cell: (s) => (
-            <span className="inline-flex max-w-[8.5rem] items-center gap-2 font-semibold text-ink sm:max-w-none sm:whitespace-nowrap">
+            <span className="inline-flex max-w-[9.5rem] items-center gap-2 font-semibold text-ink">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.theme.color }} />
               {s.theme.name}
             </span>
@@ -358,7 +358,7 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
               ) : null;
             };
             return (
-              <span className="flex min-w-[220px] max-w-[300px] flex-col gap-1">
+              <span className="flex min-w-[180px] max-w-[210px] flex-col gap-1">
                 {line(true)}
                 {line(false)}
               </span>
@@ -366,7 +366,7 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
           },
         },
         { key: 'first', header: 'First buy', sort: (s) => s.firstBuy, cell: (s) => <span className="tnum whitespace-nowrap">{dateLabel(s.firstBuy)}</span> },
-        { key: 'stage', header: 'Where was the sector’s price at our first buy?', info: 'Compared with the sector’s own lowest and highest prices', cell: (s) => (s.stageAtFirstBuy ? <TChip tone={STAGE_TONE[s.stageAtFirstBuy]}>{STAGE_NAME[s.stageAtFirstBuy]}</TChip> : <span className="text-grey">—</span>) },
+        { key: 'stage', header: 'Sector’s price at first buy', info: 'Compared with the sector’s own lowest and highest prices', cell: (s) => (s.stageAtFirstBuy ? <TChip tone={STAGE_TONE[s.stageAtFirstBuy]}>{STAGE_SHORT[s.stageAtFirstBuy]}</TChip> : <span className="text-grey">—</span>) },
         { key: 'peak', header: 'Sector’s highest point', info: 'When the group of similar companies was at its highest', sort: (s) => s.theme.cycle?.peak?.date ?? null, cell: (s) => <span className="tnum whitespace-nowrap">{s.theme.cycle?.peak ? dateLabel(s.theme.cycle.peak.date) : '—'}</span> },
         { key: 'last', header: 'Our last sell', sort: (s) => (s.theme.cycle?.still_held ? '9' : s.theme.cycle?.last_sell ?? null), cell: (s) => <span className="tnum whitespace-nowrap">{s.theme.cycle?.still_held ? 'Still held' : dateLabel(s.theme.cycle?.last_sell)}</span> },
         {
@@ -396,9 +396,9 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
         meaningCol<ThemeStat>((s) => {
           const c = s.theme.cycle;
           if (!c) return null;
-          if (!c.still_held) return (c.days_sold_before_peak ?? 0) > 0 ? { v: 'good', text: 'Sold before the sector topped' } : { v: 'bad', text: 'Sold after the sector topped' };
+          if (!c.still_held) return (c.days_sold_before_peak ?? 0) > 0 ? { v: 'good', text: 'Sold before the top' } : { v: 'bad', text: 'Sold after the top' };
           const v = c.pct_below_peak;
-          return v == null ? null : v > -5 ? { v: 'good', text: 'Still held, near its top' } : v > -20 ? { v: 'same', text: 'Still held, a bit below top' } : { v: 'bad', text: 'Still held, far below top' };
+          return v == null ? null : v > -5 ? { v: 'good', text: 'Held, near its top' } : v > -20 ? { v: 'same', text: 'Held, a little below top' } : { v: 'bad', text: 'Held, far below its top' };
         }),
       ]}
     />

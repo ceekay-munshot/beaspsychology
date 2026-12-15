@@ -85,7 +85,7 @@ export function CardHeader({
           {subtitle && <p className="text-body text-grey">{subtitle}</p>}
         </div>
       </div>
-      {right && <div className="flex shrink-0 flex-wrap items-center gap-2">{right}</div>}
+      {right && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{right}</div>}
     </div>
   );
 }

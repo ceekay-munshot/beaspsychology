@@ -123,12 +123,14 @@ export function DataTable<R>({
   }, [rows, sort, columns]);
   const shown = all ? sorted : sorted.slice(0, maxRows);
   const hasTotals = columns.some((c) => c.total != null);
+  // the header row sticks only while the table box itself scrolls ("Show all")
+  const scrolls = all && sorted.length > maxRows;
 
   return (
     <div style={minHeight ? { minHeight } : undefined}>
-      <div className="thin-scroll overflow-auto rounded-xl border border-black/[0.06]" style={all && sorted.length > maxRows ? { maxHeight: 560 } : undefined}>
+      <div className="thin-scroll relative isolate z-0 overflow-auto rounded-xl border border-black/[0.06]" style={scrolls ? { maxHeight: 560 } : undefined}>
         <table className="w-full border-collapse text-body" aria-label={ariaLabel}>
-          <thead className="sticky top-0 z-[2] text-white" style={{ background: C.deep }}>
+          <thead className={`${scrolls ? 'sticky top-0 z-[2]' : ''} text-white`} style={{ background: C.deep }}>
             <tr>
               {columns.map((c, ci) => {
                 const active = sort?.key === c.key;

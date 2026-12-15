@@ -45,8 +45,8 @@ export default {
         },
       },
       animation: {
-        'fade-up': 'fade-up 0.5s cubic-bezier(0.22,1,0.36,1) both',
-        'fade-in': 'fade-in 0.4s ease-out both',
+        'fade-up': 'fade-up 0.5s cubic-bezier(0.22,1,0.36,1) backwards',
+        'fade-in': 'fade-in 0.4s ease-out backwards',
         shimmer: 'shimmer 1.4s linear infinite',
       },
     },

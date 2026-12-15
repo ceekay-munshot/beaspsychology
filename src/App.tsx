@@ -33,7 +33,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="sticky top-0 z-40" data-sticky-header>
+      <div className="sticky top-0 z-50 isolate [transform:translateZ(0)]" data-sticky-header>
         <Header meta={data?.meta} />
         {route.tab !== 'health' && (
           <div className="border-b border-black/[0.06] bg-canvas">

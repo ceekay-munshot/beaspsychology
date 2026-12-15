@@ -54,9 +54,9 @@ export function Table<Row>({
 
   const pad = dense ? 'px-2 py-1.5' : 'px-3 py-2';
   return (
-    <div className="thin-scroll overflow-auto rounded-xl border border-black/[0.06]" style={maxHeight ? { maxHeight } : undefined}>
+    <div className="thin-scroll relative isolate z-0 overflow-auto rounded-xl border border-black/[0.06]" style={maxHeight ? { maxHeight } : undefined}>
       <table className="w-full border-collapse text-body">
-        <thead className="sticky top-0 z-10">
+        <thead className={maxHeight ? 'sticky top-0 z-10' : undefined}>
           <tr style={{ background: C.deep }} className="text-white">
             {columns.map((c) => {
               const active = sort?.key === c.key;

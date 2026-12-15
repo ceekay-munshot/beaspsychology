@@ -93,11 +93,11 @@ export default function StockByStock({ data }: { data: AppData }) {
             title={name}
             subtitle="Price with buys ▲ and sells ▼ · expensive or cheap below"
             right={
-              <div className="flex items-center gap-1">
+              <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
                 <button aria-label="Previous stock" onClick={() => step(-1)} className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white text-slate-600 shadow-sm hover:border-brand/40">
                   <ChevronLeft size={16} />
                 </button>
-                <Combobox ariaLabel="Stock" value={current} items={items} onChange={setSym} className="w-[226px] sm:w-[240px]" />
+                <Combobox ariaLabel="Stock" value={current} items={items} onChange={setSym} className="min-w-0 flex-1 sm:w-[240px] sm:flex-none" />
                 <button aria-label="Next stock" onClick={() => step(1)} className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white text-slate-600 shadow-sm hover:border-brand/40">
                   <ChevronRight size={16} />
                 </button>
