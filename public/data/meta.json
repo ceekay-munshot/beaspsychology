@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T16:28:26.680Z",
+  "generated_at": "2026-12-15T16:34:35.417Z",
   "source_file": "Report_Purchases_and_Sales_Till_29102026.xlsx",
   "fund": "Dovetail Global Fund PCC - Beas Capital",
   "report_updated_through": "10/30/2026 18:15:51",
@@ -88,7 +88,7 @@
       "splits": [
         "2023-03-02 2:1 (×2 from trade prices)"
       ],
-      "pe_points": 378,
+      "pe_points": 379,
       "pb_points": 374,
       "pe_from": "2019-09-20",
       "valuation_basis": "consolidated/consolidated",
@@ -140,7 +140,7 @@
         "2021-03-18 4:3",
         "2023-03-14 4:3"
       ],
-      "pe_points": 522,
+      "pe_points": 523,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -188,7 +188,7 @@
       "nse_from": "2018-08-23",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 397,
+      "pe_points": 398,
       "pb_points": 398,
       "pe_from": "2019-05-10",
       "valuation_basis": "consolidated/consolidated",
@@ -240,7 +240,7 @@
         "2018-07-10 11:10",
         "2026-06-12 4:3"
       ],
-      "pe_points": 522,
+      "pe_points": 523,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "standalone/standalone",
@@ -264,7 +264,7 @@
       "nse_from": "2025-06-11",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 58,
+      "pe_points": 59,
       "pb_points": 59,
       "pe_from": "2025-11-07",
       "valuation_basis": "consolidated/consolidated",
@@ -315,7 +315,7 @@
       "nse_from": "2016-10-19",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 522,
+      "pe_points": 523,
       "pb_points": 495,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -411,7 +411,7 @@
       "nse_from": "2017-11-17",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 474,
+      "pe_points": 475,
       "pb_points": 453,
       "pe_from": "2017-11-17",
       "valuation_basis": "consolidated/consolidated",
@@ -437,7 +437,7 @@
       "splits": [
         "2017-06-20 11:10"
       ],
-      "pe_points": 522,
+      "pe_points": 523,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -485,7 +485,7 @@
       "nse_from": "2016-01-01",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 496,
+      "pe_points": 497,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -512,7 +512,7 @@
       "splits": [
         "2024-09-13 5:1"
       ],
-      "pe_points": 285,
+      "pe_points": 286,
       "pb_points": 264,
       "pe_from": "2021-07-02",
       "valuation_basis": "consolidated/consolidated",
@@ -536,7 +536,7 @@
       "nse_from": "2022-12-23",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 208,
+      "pe_points": 209,
       "pb_points": 201,
       "pe_from": "2022-12-23",
       "valuation_basis": "consolidated/consolidated",
@@ -560,7 +560,7 @@
       "nse_from": "2023-05-09",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 188,
+      "pe_points": 189,
       "pb_points": 164,
       "pe_from": "2023-05-12",
       "valuation_basis": "consolidated/consolidated",
@@ -586,7 +586,7 @@
       "splits": [
         "2025-05-07 5:1"
       ],
-      "pe_points": 358,
+      "pe_points": 359,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -661,7 +661,7 @@
       "nse_from": "2019-04-16",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 400,
+      "pe_points": 401,
       "pb_points": 374,
       "pe_from": "2019-04-18",
       "valuation_basis": "consolidated/consolidated",
@@ -687,7 +687,7 @@
       "splits": [
         "2017-03-24 2:1"
       ],
-      "pe_points": 522,
+      "pe_points": 523,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -711,7 +711,7 @@
       "nse_from": "2016-01-01",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 236,
+      "pe_points": 237,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -835,7 +835,7 @@
       "nse_from": "2023-09-22",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 110,
+      "pe_points": 111,
       "pb_points": 163,
       "pe_from": "2024-11-08",
       "valuation_basis": "consolidated/consolidated",
@@ -885,7 +885,7 @@
       "splits": [
         "2018-05-31 2:1"
       ],
-      "pe_points": 522,
+      "pe_points": 523,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -909,7 +909,7 @@
       "nse_from": "2017-11-02",
       "bse_days_added": 0,
       "splits": [],
-      "pe_points": 476,
+      "pe_points": 477,
       "pb_points": 440,
       "pe_from": "2017-11-03",
       "valuation_basis": "consolidated/consolidated",
@@ -959,7 +959,7 @@
       "splits": [
         "2018-09-07 5:1"
       ],
-      "pe_points": 522,
+      "pe_points": 523,
       "pb_points": 523,
       "pe_from": "2016-12-16",
       "valuation_basis": "consolidated/consolidated",
@@ -1119,5 +1119,5 @@
   "warnings": [
     "360ONE: Yahoo lists only a 2:1 split here, but even after that the 8 earlier trades sat at 2× Yahoo's price — most likely a bonus and a split on the same day; used a total factor of 4 on 2023-03-02"
   ],
-  "build_seconds": 26
+  "build_seconds": 10
 }
