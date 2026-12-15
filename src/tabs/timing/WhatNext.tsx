@@ -303,7 +303,7 @@ export default function WhatNext({ data }: { data: AppData }) {
                 </thead>
                 <tbody>
                   {tb.rows.map((t) => (
-                    <tr key={t.id} onClick={() => navigate('book', null, { q: t.name, open: t.id })} title="Open in the All trades list" className="cursor-pointer border-t border-black/[0.05] transition-colors hover:bg-canvas">
+                    <tr key={t.id} onClick={() => navigate('stocks', null, { q: t.name, open: t.id })} title="Open in the All trades list" className="cursor-pointer border-t border-black/[0.05] transition-colors hover:bg-canvas">
                       <td className="py-1.5 pr-2">
                         <div className="font-semibold text-ink">{t.name}</div>
                         {moreOf(tb.all, t) > 0 && <div className="text-label text-grey">+{moreOf(tb.all, t)} more trade{moreOf(tb.all, t) === 1 ? '' : 's'}</div>}

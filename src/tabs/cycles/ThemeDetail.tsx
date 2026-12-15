@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { Layers, X as XIcon, Flag, Gauge, FastForward } from 'lucide-react';
+import { Layers, X as XIcon, Flag, Gauge } from 'lucide-react';
 import type { ThemesFile } from '../../lib/types';
 import type { MarketKey } from '../../lib/palette';
 import { C, alpha } from '../../lib/palette';
@@ -10,7 +10,7 @@ import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip } from '../../lib/echartsTheme';
 import type { TipRow } from '../../components/charts/ChartBase';
 import { DataTable, Chip as TChip, LABEL_TONE, meaningCol, type MeaningValue, type Tone } from '../../components/ui/DataTable';
-import { labelName, vsMarketShort } from '../../lib/words';
+import { labelName } from '../../lib/words';
 import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 import { STAGE_COLOR, STAGE_NAME, STAGE_OF, STAGE_SHORT, peakLine, type Stage, type ThemeStat } from './useThemes';
 
@@ -143,12 +143,6 @@ export function ThemeDetail({ stat, file, market, ccy, isCount, year, onClose }:
             <div className="text-label font-semibold" style={{ color: pl.color }}>
               {pl.text}
             </div>
-          </Mini>
-          <Mini icon={FastForward} title="6 months after our buys" color={t.color}>
-            <div className="tnum text-title font-extrabold" style={{ color: stat.medianBeat6m == null ? C.na : stat.medianBeat6m >= 0 ? C.smart : C.risky }}>
-              {stat.medianBeat6m == null ? 'Too recent' : vsMarketShort(stat.medianBeat6m, 1)}
-            </div>
-            <div className="text-label text-grey">than {market === 'nifty50' ? 'Nifty 50' : market === 'midcap150' ? 'Midcap 150' : 'Smallcap 250'}, typically</div>
           </Mini>
         </div>
       </div>

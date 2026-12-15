@@ -46,7 +46,7 @@ function tagsOf(t: Trade): TagKey[] {
 
 type SortKey = 'date' | 'stock' | 'side' | 'amount' | 'qty' | 'price' | 'label' | 'range' | 'after';
 
-export default function TradeBook({ data }: { data: AppData }) {
+export default function TradeBook({ data, embedded = false }: { data: AppData; embedded?: boolean }) {
   const { trades, filters, amountOf } = useFilteredTrades(data.trades);
   const { extra, setExtra } = useAppState();
   const m = filters.market;
@@ -153,18 +153,20 @@ export default function TradeBook({ data }: { data: AppData }) {
 
   return (
     <div>
-      <AnswerBanner tab="book" text={banner} />
+      {!embedded && <AnswerBanner tab="book" text={banner} />}
+      {!embedded && (
       <ChipStrip>
         <Chip icon={ListChecks} value={num(list.length)} label="trades shown" color={C.violet} />
         <Chip icon={ShoppingBag} value={money(bought, filters.ccy)} label="bought" color={C.buy} />
         <Chip icon={HandCoins} value={money(sold, filters.ccy)} label="sold" color={C.sell} />
       </ChipStrip>
+      )}
 
       <Card>
         <CardHeader
           icon={Table2}
           accent={C.violet}
-          title="Every decision"
+          title={embedded ? `All trades · ${num(list.length)} shown` : 'Every decision'}
           subtitle="Click a row for the details, the signs and what happened after"
           right={
             <button

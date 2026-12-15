@@ -17,6 +17,7 @@ import { TradeList } from '../../components/TradeList';
 import { DataTable, Num, Chip as TChip, meaningCol, type MeaningValue, type Tone } from '../../components/ui/DataTable';
 import { CardViewToggle, ChartOrTable, useCardView, type CardView } from '../../components/ui/ViewSwitch';
 import type { TipContent } from '../../components/charts/ChartBase';
+import { PriceRangeCard } from '../timing/BuyTheDip';
 
 const KIND_TONE: Record<Kind, Tone> = { good: 'good', mixed: 'mixed', bad: 'bad', na: 'na', ipo: 'na' };
 const KIND_MEANING: Record<Kind, MeaningValue> = {
@@ -106,11 +107,13 @@ export default function BuysVsSells({ data }: { data: AppData }) {
         <HabitCard side="Sell" view={sellView} setView={setSellView} model={sellModel} trades={trades} market={m} isCount={isCount} ccy={filters.ccy} />
       </div>
 
+      <PriceRangeCard data={data} />
+
       <Card>
         <CardHeader icon={Gauge} title="Timing score" subtitle="Good time = most of our 6 signs said go · click to list" accent={C.mixed} right={<CardViewToggle value={lightView} onChange={setLightView} />} />
         <ChartOrTable
           view={lightView}
-          minHeight={150}
+          minHeight={0}
           chart={
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <HundredBar title="Buys" titleColor={C.buy} segments={segs('Buy')} tip={lightTip('Buy')} onSegmentClick={(s) => setDrawer({ side: 'Buy', kind: s.key as Kind })} />
@@ -169,13 +172,13 @@ export default function BuysVsSells({ data }: { data: AppData }) {
       >
         {drawer && (
           <button
-            onClick={() => navigate('book', null, drawer.kind === 'ipo' ? { side: drawer.side, label: 'na', tag: 'ipo' } : { side: drawer.side, label: drawer.kind })}
+            onClick={() => navigate('stocks', null, drawer.kind === 'ipo' ? { side: drawer.side, label: 'na', tag: 'ipo' } : { side: drawer.side, label: drawer.kind })}
             className="mb-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-black/10 bg-white text-ctl font-semibold text-brand shadow-sm hover:border-brand/40"
           >
             Open these in the All trades list →
           </button>
         )}
-        <TradeList trades={drawerTrades} market={m} ccy={filters.ccy} onOpen={(t) => navigate('book', null, { q: t.name, open: t.id })} />
+        <TradeList trades={drawerTrades} market={m} ccy={filters.ccy} onOpen={(t) => navigate('stocks', null, { q: t.name, open: t.id })} />
       </Drawer>
     </div>
   );
@@ -212,8 +215,8 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
     };
   };
   const skipLine = [
-    skips.tooNew ? `Some trades were skipped because the company was too new: less than 1 year of history (${skips.tooNew} ${word}).` : '',
-    skips.losses ? `A few were skipped because the company was losing money (${skips.losses} ${word}).` : '',
+    skips.tooNew ? `Some trades were skipped because the company was too new: less than 1 year of history (${skips.tooNew} ${skips.tooNew === 1 ? word.slice(0, -1) : word}).` : '',
+    skips.losses ? `A few were skipped because the company was losing money (${skips.losses} ${skips.losses === 1 ? word.slice(0, -1) : word}).` : '',
   ]
     .filter(Boolean)
     .join(' ');
