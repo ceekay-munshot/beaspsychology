@@ -29,8 +29,9 @@ function sanitize(raw: Record<string, unknown>, base: Filters): Filters {
   if (y === 'all') f.year = 'all';
   else if (y != null && /^\d{4}$/.test(String(y))) f.year = Number(y);
   if (raw.scope === 'all' || raw.scope === 'own') f.scope = raw.scope;
-  if (raw.measure === 'count' || raw.measure === 'amount') f.measure = raw.measure;
-  if (raw.ccy === 'inr' || raw.ccy === 'usd') f.ccy = raw.ccy;
+  // the dashboard always counts trades and shows rupees (the Count/Amount and ₹/$ switches were removed)
+  f.measure = 'count';
+  f.ccy = 'inr';
   if (MARKETS.includes(raw.market as MarketKey)) f.market = raw.market as MarketKey;
   if (raw.view === 'charts' || raw.view === 'tables') f.view = raw.view;
   return f;

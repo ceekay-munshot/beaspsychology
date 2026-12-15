@@ -114,12 +114,14 @@ export default function MainOrSide({ data }: { data: AppData }) {
         <Chip icon={Network} value={num(sideOnly)} label="sectors where we bought only indirect plays" color={C.violet} />
       </ChipStrip>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className={`flex flex-col ${view === 'table' ? 'lg:col-span-3' : ''}`}>
+      {/* full-width cards: the donut and the sector bars sit side by side inside the first one */}
+      <div className="grid grid-cols-1 gap-4">
+        <Card className="flex flex-col">
           <CardHeader icon={PieChart} title="Direct or indirect plays?" subtitle={isCount ? 'Share of our buys' : 'Share of money we bought'} accent={MAIN} right={<CardViewToggle value={view} onChange={setView} />} />
+          <div className={`grid grid-cols-1 gap-6 ${view === 'chart' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}>
           <ChartOrTable
             view={view}
-            minHeight={260}
+            minHeight={view === 'chart' ? 260 : 0}
             chart={<EChart option={donut} height={260} ariaLabel="Buying split between direct and indirect plays" />}
             table={
               <DataTable
@@ -140,13 +142,13 @@ export default function MainOrSide({ data }: { data: AppData }) {
               />
             }
           />
-          <div className="mt-2 border-t border-black/[0.06] pt-4">
+          <div className={view === 'chart' ? 'lg:border-l lg:border-black/[0.06] lg:pl-6' : 'border-t border-black/[0.06] pt-4'}>
             <div className="mb-2 text-label font-semibold uppercase tracking-wide text-grey">By sector · direct vs indirect</div>
             <div className="space-y-2">
               {stats.map((s) => {
                 const tot = s.mainW + s.sideW;
                 return (
-                  <div key={s.theme.name} className="grid grid-cols-[112px_1fr_36px] items-center gap-2 text-label" title={`${s.theme.name}: direct ${pct0(tot ? (s.mainW / tot) * 100 : null)}, indirect ${pct0(tot ? (s.sideW / tot) * 100 : null)}`}>
+                  <div key={s.theme.name} className="grid grid-cols-[150px_1fr_36px] items-center gap-2 text-label" title={`${s.theme.name}: direct ${pct0(tot ? (s.mainW / tot) * 100 : null)}, indirect ${pct0(tot ? (s.sideW / tot) * 100 : null)}`}>
                     <span className="truncate text-slate-600">{s.theme.name}</span>
                     <span className="flex h-2.5 overflow-hidden rounded-full bg-slate-100">
                       {tot > 0 && (
@@ -162,8 +164,9 @@ export default function MainOrSide({ data }: { data: AppData }) {
               })}
             </div>
           </div>
+          </div>
         </Card>
-        <Card className={view === 'table' ? 'lg:col-span-3' : 'lg:col-span-2'}>
+        <Card>
           <CardHeader icon={Network} title="Sector by sector" subtitle="Click a sector to see its timing" accent="#14B8A6" />
           <div className="thin-scroll overflow-x-auto">
             <table className="w-full min-w-[640px] text-body">

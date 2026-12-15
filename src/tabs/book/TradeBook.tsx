@@ -128,7 +128,7 @@ export default function TradeBook({ data }: { data: AppData }) {
   const head = (key: SortKey, label: string, align: 'left' | 'right' | 'center' = 'left', extraCls = '') => (
     <th
       onClick={() => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === 'stock' ? 1 : -1 }))}
-      className={`cursor-pointer select-none px-2 py-2 text-label font-semibold uppercase tracking-wide hover:bg-white/10 text-${align} ${extraCls}`}
+      className={`cursor-pointer select-none px-1.5 py-2 text-label font-semibold uppercase tracking-wide hover:bg-white/10 text-${align} ${extraCls}`}
       style={extraCls.includes('sticky') ? { background: C.deep } : undefined}
     >
       <span className={`inline-flex items-center gap-1 ${align === 'right' ? 'flex-row-reverse' : ''}`}>
@@ -225,7 +225,7 @@ export default function TradeBook({ data }: { data: AppData }) {
           )}
         </div>
 
-        <div ref={box} className="thin-scroll max-h-[620px] overflow-auto rounded-xl border border-black/[0.06]" onMouseLeave={() => setTip(null)} onScroll={() => setTip(null)}>
+        <div ref={box} className="thin-scroll relative isolate z-0 max-h-[620px] overflow-auto rounded-xl border border-black/[0.06]" onMouseLeave={() => setTip(null)} onScroll={() => setTip(null)}>
           <table className="w-full min-w-[1080px] border-collapse text-body">
             <thead className="sticky top-0 z-10 text-white" style={{ background: C.deep }}>
               <tr>
@@ -263,9 +263,9 @@ export default function TradeBook({ data }: { data: AppData }) {
                       style={{ background: isOpen ? `${C.violet}12` : i % 2 ? '#F8FAFC' : '#FFFFFF' }}
                     >
                       <td className="hidden pl-2 text-grey sm:table-cell">{isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</td>
-                      <td className="tnum hidden whitespace-nowrap px-2 py-1.5 text-slate-600 sm:table-cell">{dateLabel(t.trade_date)}</td>
+                      <td className="tnum hidden whitespace-nowrap px-1.5 py-1.5 text-slate-600 sm:table-cell">{dateLabel(t.trade_date)}</td>
                       {/* on phones the stock column stays pinned and carries the date */}
-                      <td className="sticky left-0 z-[1] max-w-[180px] px-2 py-1.5 sm:static" style={{ background: isOpen ? '#F3F0FF' : i % 2 ? '#F8FAFC' : '#FFFFFF' }}>
+                      <td className="sticky left-0 z-[1] max-w-[180px] px-1.5 py-1.5 sm:static" style={{ background: isOpen ? '#F3F0FF' : i % 2 ? '#F8FAFC' : '#FFFFFF' }}>
                         <div className="truncate font-semibold text-ink">{t.name}</div>
                         <div className="tnum text-label text-grey sm:hidden">{dateLabel(t.trade_date)}</div>
                         {tagsOf(t).length > 0 && (
@@ -281,20 +281,20 @@ export default function TradeBook({ data }: { data: AppData }) {
                           </div>
                         )}
                       </td>
-                      <td className="px-2 py-1.5">
+                      <td className="px-1.5 py-1.5">
                         <span className="rounded-md px-1.5 py-0.5 text-label font-bold text-white" style={{ background: t.side === 'Buy' ? C.buy : C.sell }}>
                           {t.side}
                         </span>
                       </td>
-                      <td className="tnum whitespace-nowrap px-2 py-1.5 text-right font-semibold text-ink">{money(amountOf(t), filters.ccy)}</td>
-                      <td className="tnum whitespace-nowrap px-2 py-1.5 text-right text-slate-600">{num(t.qty)}</td>
-                      <td className="tnum whitespace-nowrap px-2 py-1.5 text-right text-slate-600">{inr(t.avg_price)}</td>
-                      <td className="whitespace-nowrap px-2 py-1.5">
+                      <td className="tnum whitespace-nowrap px-1.5 py-1.5 text-right font-semibold text-ink">{money(amountOf(t), filters.ccy)}</td>
+                      <td className="tnum whitespace-nowrap px-1.5 py-1.5 text-right text-slate-600">{num(t.qty)}</td>
+                      <td className="tnum whitespace-nowrap px-1.5 py-1.5 text-right text-slate-600">{inr(t.avg_price)}</td>
+                      <td className="whitespace-nowrap px-1.5 py-1.5">
                         <span className="rounded-full px-2 py-0.5 text-label font-semibold" style={{ background: `${vColor}22`, color: lk === 'ipo' || lk === 'na' ? C.slate : vColor }} title={labelName(lab, t.side)}>
                           {SHORT_KIND[lk]}
                         </span>
                       </td>
-                      <td className="px-2 py-1.5">
+                      <td className="px-1.5 py-1.5">
                         <span className="flex gap-0.5">
                           {signsOf(t, m).map((s) => (
                             <span
@@ -311,7 +311,7 @@ export default function TradeBook({ data }: { data: AppData }) {
                           ))}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1.5">
+                      <td className="whitespace-nowrap px-1.5 py-1.5">
                         {band ? (
                           <span className="rounded-md px-1.5 py-0.5 text-label font-semibold" style={{ background: `${band.color}1C`, color: band.color }}>
                             {band.label}
@@ -320,10 +320,10 @@ export default function TradeBook({ data }: { data: AppData }) {
                           <span className="text-grey">—</span>
                         )}
                       </td>
-                      <td className="tnum whitespace-nowrap px-2 py-1.5 text-right font-bold" style={{ color: !a ? C.na : (t.side === 'Buy' ? (beat ?? 0) >= 0 : a.stock < 0) ? '#15803D' : '#B91C1C' }}>
+                      <td className="tnum whitespace-nowrap px-1.5 py-1.5 text-right font-bold" style={{ color: !a ? C.na : (t.side === 'Buy' ? (beat ?? 0) >= 0 : a.stock < 0) ? '#15803D' : '#B91C1C' }}>
                         {!a ? 'Too recent' : t.side === 'Buy' ? vsMarketShort(beat) : `${a.stock < 0 ? 'Fell' : 'Rose'} ${Math.abs(a.stock).toFixed(0)}%`}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1.5">
+                      <td className="whitespace-nowrap px-1.5 py-1.5">
                         <Meaning {...tradeMeaning(t.side, beat, a?.stock ?? null, !!a)} />
                       </td>
                     </tr>

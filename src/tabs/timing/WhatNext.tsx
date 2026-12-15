@@ -205,7 +205,7 @@ export default function WhatNext({ data }: { data: AppData }) {
             subtitle={`Compared with ${mName}, ${H_LABEL[h]} later`}
             accent={C.buy}
             right={
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Chip icon={FastForward} value={vsMarketShort(medBeat, 1)} label="than the market, typically" color={medBeat != null && medBeat >= 0 ? C.smart : C.risky} />
                 <CardViewToggle value={buyView} onChange={setBuyView} compact />
               </div>
@@ -238,7 +238,7 @@ export default function WhatNext({ data }: { data: AppData }) {
             subtitle={`Did it fall in the next ${H_LABEL[h]}?`}
             accent={C.sell}
             right={
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Chip icon={FastForward} value={medAfterSell == null ? '—' : `${medAfterSell <= 0 ? 'Fell' : 'Rose'} ${Math.abs(medAfterSell).toFixed(1)}%`} label="typically, after we sold" color={medAfterSell != null && medAfterSell <= 0 ? C.smart : C.risky} />
                 <CardViewToggle value={sellView} onChange={setSellView} compact />
               </div>

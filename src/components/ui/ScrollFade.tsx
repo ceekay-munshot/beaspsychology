@@ -23,7 +23,7 @@ export function ScrollFade({ children, className = '', fadeFrom = '#F5F6FB', onS
   }, []);
   return (
     <div className="relative min-w-0">
-      <div ref={ref} className={`no-scrollbar overflow-x-auto ${className}`} onScroll={onScroll}>
+      <div ref={ref} className={`no-scrollbar relative isolate z-0 overflow-x-auto ${className}`} onScroll={onScroll}>
         {children}
       </div>
       <div
