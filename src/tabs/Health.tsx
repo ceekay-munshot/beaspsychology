@@ -100,7 +100,7 @@ export default function Health({ data }: { data: AppData }) {
         subtitle={`${meta.source_file} · built ${relativeTime(meta.generated_at)} in ${meta.build_seconds}s`}
         color={allOk ? C.smart : C.risky}
         right={
-          <button onClick={() => navigate('checklist')} className="inline-flex items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 py-2 text-ctl font-semibold text-slate-700 shadow-sm hover:border-brand/40">
+          <button onClick={() => navigate('habits')} className="inline-flex items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 py-2 text-ctl font-semibold text-slate-700 shadow-sm hover:border-brand/40">
             <ArrowLeft size={14} /> Back to dashboard
           </button>
         }

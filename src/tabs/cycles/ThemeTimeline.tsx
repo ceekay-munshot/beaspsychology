@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { GanttChart, Layers, CheckCircle2, Hourglass, Loader2 } from 'lucide-react';
+import { GanttChart, Layers, CheckCircle2, Hourglass, Loader2, ClipboardList } from 'lucide-react';
 import type { AppData, Trade } from '../../lib/types';
 import { useFilteredTrades } from '../../lib/state';
 import { C } from '../../lib/palette';
@@ -12,9 +12,10 @@ import { htmlTooltip } from '../../lib/echartsTheme';
 import type { TipContent } from '../../components/charts/ChartBase';
 import { DataTable, Chip as TChip, meaningCol, type Tone } from '../../components/ui/DataTable';
 import { ROLE } from '../../lib/dataKeys';
-import { ROLE_HINT, ROLE_NAME, isDirect, vsMarketMid } from '../../lib/words';
+import { ROLE_HINT, ROLE_NAME, isDirect, vsMarketMid, vsMarketShort } from '../../lib/words';
 import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 import { ThemeDetail } from './ThemeDetail';
+import { ReviewDrawer } from './ReviewDrawer';
 import { STAGE_NAME, STAGE_SHORT, peakLine, useThemeStats, useThemesFile, type Stage, type ThemeStat } from './useThemes';
 
 type TFile = NonNullable<ReturnType<typeof useThemesFile>['file']>;
@@ -33,6 +34,7 @@ export default function ThemeTimeline({ data }: { data: AppData }) {
   const [picked, setPicked] = useState<string | null>(null);
   const selected = stats.find((s) => s.theme.name === picked) ?? stats[0] ?? null;
   const [view, setView] = useCardView();
+  const [review, setReview] = useState(false);
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
 
   const exited = stats.filter((s) => s.theme.cycle && !s.theme.cycle.still_held);
@@ -54,7 +56,16 @@ export default function ThemeTimeline({ data }: { data: AppData }) {
   return (
     <div>
       <AnswerBanner tab="cycles" text={banner} />
-      <ChipStrip>
+      <ChipStrip
+        right={
+          <button onClick={() => setReview(true)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-ctl font-semibold text-ink shadow-sm hover:border-brand/40">
+            <ClipboardList size={15} className="text-brand" /> Review sectors
+            <span className="tnum rounded-md bg-canvas px-1.5 text-label text-grey">
+              {Object.values(file.stocks).filter((x) => x.checked_by_human).length}/{Object.keys(file.stocks).length} checked
+            </span>
+          </button>
+        }
+      >
         <Chip icon={Layers} value={num(stats.length)} label="sectors we traded" color={C.brand} />
         <Chip icon={CheckCircle2} value={num(exited.length)} label="fully sold" color={C.smart} />
         <Chip icon={Hourglass} value={num(stats.length - exited.length)} label="still held" color={C.midcap150} />
@@ -69,6 +80,7 @@ export default function ThemeTimeline({ data }: { data: AppData }) {
         />
       </Card>
       {selected && <ThemeDetail stat={selected} file={file} market={filters.market} ccy={filters.ccy} isCount={isCount} year={filters.year} />}
+      <ReviewDrawer open={review} onClose={() => setReview(false)} file={file} />
     </div>
   );
 }
@@ -368,7 +380,6 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
         { key: 'first', header: 'First buy', sort: (s) => s.firstBuy, cell: (s) => <span className="tnum whitespace-nowrap">{dateLabel(s.firstBuy)}</span> },
         { key: 'stage', header: 'Sector’s price at first buy', info: 'Compared with the sector’s own lowest and highest prices', cell: (s) => (s.stageAtFirstBuy ? <TChip tone={STAGE_TONE[s.stageAtFirstBuy]}>{STAGE_SHORT[s.stageAtFirstBuy]}</TChip> : <span className="text-grey">—</span>) },
         { key: 'peak', header: 'Sector’s highest point', info: 'When the group of similar companies was at its highest', sort: (s) => s.theme.cycle?.peak?.date ?? null, cell: (s) => <span className="tnum whitespace-nowrap">{s.theme.cycle?.peak ? dateLabel(s.theme.cycle.peak.date) : '—'}</span> },
-        { key: 'last', header: 'Our last sell', sort: (s) => (s.theme.cycle?.still_held ? '9' : s.theme.cycle?.last_sell ?? null), cell: (s) => <span className="tnum whitespace-nowrap">{s.theme.cycle?.still_held ? 'Still held' : dateLabel(s.theme.cycle?.last_sell)}</span> },
         {
           key: 'before',
           header: 'Sold before the top?',
@@ -392,6 +403,14 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
             const v = s.theme.cycle?.pct_below_peak;
             return v == null ? <span className="text-grey">—</span> : <span className="tnum font-bold" style={{ color: v > -5 ? '#15803D' : v > -20 ? '#B45309' : '#B91C1C' }}>{v > -0.5 ? 'At its top' : `${v.toFixed(1)}%`}</span>;
           },
+        },
+        {
+          key: 'after',
+          header: 'After 6 months',
+          info: 'Our buys in this sector compared with the market, 6 months later (the middle result)',
+          align: 'right',
+          sort: (s) => s.medianBeat6m,
+          cell: (s) => (s.medianBeat6m == null ? <span className="text-grey">Too recent</span> : <span className="tnum whitespace-nowrap font-bold" style={{ color: s.medianBeat6m >= 0 ? '#15803D' : '#B91C1C' }}>{vsMarketShort(s.medianBeat6m)}</span>),
         },
         meaningCol<ThemeStat>((s) => {
           const c = s.theme.cycle;

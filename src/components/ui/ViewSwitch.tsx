@@ -1,34 +1,18 @@
-// Per-card "Chart | Table" switch. Each card starts at the global Charts | Tables value and can be
-// flipped on its own; changing the global value resets every card to it.
-import { useEffect, useState, type ReactNode } from 'react';
-import { BarChart3, Table2 } from 'lucide-react';
+// Charts or tables: one switch at the top flips every card.
+import type { ReactNode } from 'react';
 import { useAppState } from '../../lib/state';
-import { Segmented } from './Controls';
 
 export type CardView = 'chart' | 'table';
 
+/** Every card follows the one Charts | Tables switch at the top (cards no longer have their own). */
 export function useCardView(): [CardView, (v: CardView) => void] {
   const { filters } = useAppState();
-  const global: CardView = filters.view === 'tables' ? 'table' : 'chart';
-  const [local, setLocal] = useState<CardView | null>(null);
-  useEffect(() => setLocal(null), [global]);
-  return [local ?? global, setLocal];
+  return [filters.view === 'tables' ? 'table' : 'chart', () => undefined];
 }
 
-export function CardViewToggle({ value, onChange, compact = false }: { value: CardView; onChange: (v: CardView) => void; compact?: boolean }) {
-  return (
-    <Segmented<CardView>
-      size="sm"
-      iconOnly={compact}
-      ariaLabel="Chart or table"
-      value={value}
-      onChange={onChange}
-      options={[
-        { value: 'chart', label: 'Chart', short: '', icon: BarChart3 },
-        { value: 'table', label: 'Table', short: '', icon: Table2 },
-      ]}
-    />
-  );
+/** Cards no longer carry their own Chart | Table switch; kept so existing card headers need no change. */
+export function CardViewToggle(_props: { value: CardView; onChange: (v: CardView) => void; compact?: boolean }) {
+  return null;
 }
 
 /** Keeps the card about the same height whichever view is showing. */

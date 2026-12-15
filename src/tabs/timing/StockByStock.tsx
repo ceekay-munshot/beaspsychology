@@ -85,7 +85,7 @@ export default function StockByStock({ data }: { data: AppData }) {
 
   return (
     <div>
-      <AnswerBanner tab="timing" text={banner} />
+      <AnswerBanner tab="book" text={banner} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <Card className={view === 'table' ? 'lg:col-span-4' : 'lg:col-span-3'}>
           <CardHeader
