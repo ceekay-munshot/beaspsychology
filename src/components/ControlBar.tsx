@@ -33,9 +33,9 @@ export function ControlBar({ years }: { years: number[] }) {
           onChange={(v) => setFilter('scope', v)}
           options={[
             { value: 'all', label: 'All trades', short: 'All' },
-            { value: 'own', label: 'Own choices', short: 'Own' },
+            { value: 'own', label: 'Only our own decisions', short: 'Own' },
           ]}
-          hint="Own choices hides buys made right after new investor money arrived"
+          hint="Hides buys made with new investor money right after it arrived"
         />
         <Segmented<ViewMode>
           ariaLabel="Charts or tables"

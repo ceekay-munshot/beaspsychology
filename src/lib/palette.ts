@@ -95,13 +95,3 @@ export const TAB_GRADIENT: Record<string, { from: string; to: string }> = {
   book: { from: '#8B5CF6', to: '#EC4899' },
 };
 
-/** Colours for the traffic-light labels (Smallcap/Nifty/Midcap independent). */
-export const VERDICT_COLOR = {
-  'Well-timed buy': C.smart,
-  'Well-timed sell': C.smart,
-  Mixed: C.mixed,
-  'Poorly timed buy': C.risky,
-  'Poorly timed sell': C.risky,
-  'Not enough data': C.na,
-  'Bought before listing (IPO)': X.slateSoft,
-} as const;

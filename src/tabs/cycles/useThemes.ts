@@ -1,14 +1,18 @@
-// Loads themes.json once and derives per-theme stats from the trades in view (global controls apply).
+// Loads the sector file once and derives per-sector stats from the trades in view (global controls apply).
 import { useEffect, useMemo, useState } from 'react';
 import { loadFile } from '../../lib/data';
 import type { Theme, ThemesFile, Trade } from '../../lib/types';
 import type { MarketKey } from '../../lib/palette';
 import { C } from '../../lib/palette';
 import { weightedMedian } from '../../lib/metrics';
+import { BAND, DATA_FILE, ROLE } from '../../lib/dataKeys';
 
 export type Stage = 'Early' | 'Middle' | 'Near the top';
-/** Theme position band → plain stage words (0–33 early, 34–66 middle, 67–100 near the top). */
-export const STAGE_OF: Record<string, Stage> = { 'Near bottom': 'Early', Middle: 'Middle', 'Near top': 'Near the top' };
+/** Where the sector's price was in its own range (lowest third, middle third, highest third). */
+export const STAGE_OF: Record<string, Stage> = { [BAND.low]: 'Early', [BAND.mid]: 'Middle', [BAND.high]: 'Near the top' };
+/** plain names for the stages */
+export const STAGE_NAME: Record<Stage, string> = { Early: 'Close to lowest price', Middle: 'In between', 'Near the top': 'Close to highest price' };
+export const STAGE_SHORT: Record<Stage, string> = { Early: 'Close to low', Middle: 'In between', 'Near the top': 'Close to high' };
 export const STAGE_COLOR: Record<Stage, string> = { Early: C.smart, Middle: C.mixed, 'Near the top': C.risky };
 
 export function useThemesFile() {
@@ -16,7 +20,7 @@ export function useThemesFile() {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    loadFile<ThemesFile>('themes.json')
+    loadFile<ThemesFile>(DATA_FILE.sectors)
       .then((f) => alive && setFile(f))
       .catch((e: Error) => alive && setErr(e.message));
     return () => {
@@ -80,19 +84,19 @@ export function useThemeStats(file: ThemesFile | null, trades: Trade[], market: 
         exited,
         soldBefore,
         medianBeat6m: weightedMedian(buys.filter((t) => t.checks.after['6m']?.markets[market]?.beat_market != null).map((t) => ({ v: t.checks.after['6m']!.markets[market].beat_market as number, w: w(t) }))),
-        mainW: buys.filter((t) => roleOf(t.company) === 'Main player').reduce((a, t) => a + w(t), 0),
-        sideW: buys.filter((t) => roleOf(t.company) === 'Side player').reduce((a, t) => a + w(t), 0),
+        mainW: buys.filter((t) => roleOf(t.company) === ROLE.direct).reduce((a, t) => a + w(t), 0),
+        sideW: buys.filter((t) => roleOf(t.company) === ROLE.indirect).reduce((a, t) => a + w(t), 0),
       });
     }
     return out.sort((a, b) => (a.firstBuy ?? '9').localeCompare(b.firstBuy ?? '9') || a.theme.name.localeCompare(b.theme.name));
   }, [file, trades, market, w]);
 }
 
-/** Theme-level "sold before the peak" in plain words. */
+/** Sector-level "sold before its highest point" in plain words. */
 export function peakLine(t: Theme): { text: string; color: string } {
   const c = t.cycle;
-  if (!c?.peak) return { text: 'No peak found yet', color: C.na };
-  if (c.still_held) return { text: c.pct_below_peak != null && c.pct_below_peak < -0.5 ? `Still held: theme is ${Math.abs(c.pct_below_peak).toFixed(0)}% below its peak` : 'Still held: theme is at its peak', color: C.brand };
+  if (!c?.peak) return { text: 'No highest point found yet', color: C.na };
+  if (c.still_held) return { text: c.pct_below_peak != null && c.pct_below_peak < -0.5 ? `Still held: the sector is ${Math.abs(c.pct_below_peak).toFixed(0)}% below its highest point` : 'Still held: the sector is at its highest point', color: C.brand };
   const d = c.days_sold_before_peak ?? 0;
-  return d > 0 ? { text: `Sold ${d} days before the peak`, color: C.smart } : { text: `Sold ${Math.abs(d)} days after the peak`, color: C.risky };
+  return d > 0 ? { text: `Sold ${d} days before the sector’s highest point`, color: C.smart } : { text: `Sold ${Math.abs(d)} days after the sector’s highest point`, color: C.risky };
 }

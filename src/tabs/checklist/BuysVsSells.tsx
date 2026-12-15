@@ -1,115 +1,86 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Scale, ShoppingBag, HandCoins, Sparkles, TrafficCone } from 'lucide-react';
+import { ShoppingBag, HandCoins, Sparkles, Gauge, ThumbsUp } from 'lucide-react';
 import type { AppData, Trade } from '../../lib/types';
 import { useAppState, useFilteredTrades } from '../../lib/state';
-import { C, VERDICT_COLOR } from '../../lib/palette';
+import { C, type MarketKey } from '../../lib/palette';
 import { money, num, pct0, pct1 } from '../../lib/format';
-import { CHECK_ROWS } from '../../lib/checklist';
+import { BUY_HABITS, SELL_HABITS, VERDICT_ICON, VERDICT_WORDS, type Side, type Verdict } from '../../lib/checklist';
 import { inTen } from '../../lib/metrics';
-import { checkChartRows, checkModel, checkTableRows, lightsModel, lightsTableRows } from '../../lib/cardData';
+import { habitBars, habitModel, habitSkips, lightsModel, lightsTableRows, type HabitRow } from '../../lib/cardData';
+import { KIND_COLOR, kindInk, kindName, labelKind, RANDOM_DAY, type Kind } from '../../lib/words';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
-import { Segmented } from '../../components/ui/Controls';
-import { Butterfly, type ButterflyRow } from '../../components/charts/Butterfly';
+import { HabitBars, VERDICT_BAR } from '../../components/charts/HabitBars';
 import { HundredBar, type Segment } from '../../components/ui/HundredBar';
 import { Drawer } from '../../components/ui/Drawer';
 import { TradeList } from '../../components/TradeList';
-import { DataTable, Num, Chip as TChip, type Tone } from '../../components/ui/DataTable';
-import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
+import { DataTable, Num, Chip as TChip, meaningCol, type MeaningValue, type Tone } from '../../components/ui/DataTable';
+import { CardViewToggle, ChartOrTable, useCardView, type CardView } from '../../components/ui/ViewSwitch';
 import type { TipContent } from '../../components/charts/ChartBase';
 
-type Mode = 'pct' | 'abs';
-const SHORT: Record<string, string> = { 'Bought before listing (IPO)': 'Bought before listing' };
-const KIND_WORDS: Record<string, string> = { well: 'were well-timed', mixed: 'were mixed', poor: 'were poorly timed', na: "couldn't be judged (not enough data)", ipo: 'was bought before the stock listed' };
-const KIND_TONE: Record<string, Tone> = { well: 'good', mixed: 'mixed', poor: 'bad', na: 'na', ipo: 'na' };
-
-/** Is a higher share good for this side? (buys like falling prices and fear; sells like the opposite) */
-function goodWhenHigher(key: string, side: 'Buy' | 'Sell'): boolean {
-  const buyLikes = key === 'vix_above_15';
-  return side === 'Buy' ? buyLikes : !buyLikes;
-}
+const KIND_TONE: Record<Kind, Tone> = { good: 'good', mixed: 'mixed', bad: 'bad', na: 'na', ipo: 'na' };
+const KIND_MEANING: Record<Kind, MeaningValue> = {
+  good: { v: 'good', text: 'Most signs said go' },
+  mixed: { v: 'same', text: 'The signs were split' },
+  bad: { v: 'bad', text: 'Most signs said wait' },
+  na: { v: 'wait', text: 'Too little data to score' },
+  ipo: { v: 'wait', text: 'No price before listing' },
+};
+const KIND_SAY: Record<Kind, string> = { good: 'came at a good time', mixed: 'were mixed', bad: 'came at a bad time', na: 'had too little data to score', ipo: 'was bought before the stock was listed' };
+const VERDICT_TONE: Record<Verdict, Tone> = { better: 'good', same: 'na', worse: 'bad' };
+const EXPLAIN: Record<string, string> = {
+  'P/E': 'P/E = the price compared with yearly profit',
+  'P/B': 'P/B = the price compared with what the company owns',
+};
 
 export default function BuysVsSells({ data }: { data: AppData }) {
   const { trades, filters, amountOf } = useFilteredTrades(data.trades);
   const { navigate } = useAppState();
-  const [mode, setMode] = useState<Mode>('pct');
-  const [checkView, setCheckView] = useCardView();
+  const [drawer, setDrawer] = useState<{ side: Side; kind: Kind } | null>(null);
   const [lightView, setLightView] = useCardView();
-  const [drawer, setDrawer] = useState<{ side: 'Buy' | 'Sell'; label: string } | null>(null);
+  const [buyView, setBuyView] = useCardView();
+  const [sellView, setSellView] = useCardView();
   const m = filters.market;
   const isCount = filters.measure === 'count';
   const weight = useCallback((t: Trade) => (isCount ? 1 : amountOf(t)), [isCount, amountOf]);
   const buys = useMemo(() => trades.filter((t) => t.side === 'Buy'), [trades]);
   const sells = useMemo(() => trades.filter((t) => t.side === 'Sell'), [trades]);
-  const fmtAmt = useCallback((v: number) => (isCount ? num(v) : money(v, filters.ccy)), [isCount, filters.ccy]);
 
-  // one model feeds both the chart and the table
-  const model = useMemo(() => checkModel(trades, data.baseRates, m, weight), [trades, data.baseRates, m, weight]);
-  const rows: ButterflyRow[] = checkChartRows(model, mode);
-  const tableRows = useMemo(() => checkTableRows(model), [model]);
-  const max = mode === 'pct' ? 100 : niceMax(Math.max(1, ...rows.flatMap((r) => [r.buy ?? 0, r.sell ?? 0, r.buyNormal ?? 0, r.sellNormal ?? 0])));
-  const fmt = useCallback((v: number) => (mode === 'pct' ? pct0(v) : fmtAmt(v)), [mode, fmtAmt]);
+  // one model per habit card feeds both its bars and its table
+  const buyModel = useMemo(() => habitModel(trades, data.baseRates, m, weight, 'Buy'), [trades, data.baseRates, m, weight]);
+  const sellModel = useMemo(() => habitModel(trades, data.baseRates, m, weight, 'Sell'), [trades, data.baseRates, m, weight]);
 
-  const tip = useCallback(
-    (r: ButterflyRow, side: 'Buy' | 'Sell'): TipContent => {
-      const s = model.find((x) => x.key === r.key)!;
-      const sh = side === 'Buy' ? s.buy : s.sell;
-      const word = side === 'Buy' ? 'buys' : 'sells';
-      const lead = isCount
-        ? `${sh.yesCount} of ${sh.totalCount} ${word} were made when ${s.say}. On a normal day that's true ${pct0(s.normal)} of the time.`
-        : `${pct0(sh.pct)} of the money we ${side === 'Buy' ? 'bought' : 'sold'} went through when ${s.say}. On a normal day that's true ${pct0(s.normal)} of the time.`;
-      const cant = sh.tooNew + sh.noData;
-      return {
-        title: r.label,
-        color: side === 'Buy' ? C.buy : C.sell,
-        lead,
-        rows: [
-          { label: side === 'Buy' ? 'Buys' : 'Sells', value: pct1(sh.pct), color: side === 'Buy' ? C.buy : C.sell },
-          { label: 'Normal day', value: pct1(s.normal), color: C.ink },
-          ...(cant ? [{ label: `${cant} trade${cant === 1 ? '' : 's'} couldn't be checked`, muted: true }] : []),
-        ],
-      };
-    },
-    [model, isCount]
-  );
-
-  // the most striking gap vs a normal day → banner
+  // the strongest good habit (furthest above a random day) → banner
   const banner = useMemo(() => {
     let best: { text: string; gap: number } | null = null;
-    for (const s of model) {
-      const short = CHECK_ROWS.find((c) => c.key === s.key)!.short;
-      for (const side of ['Buy', 'Sell'] as const) {
-        const sh = side === 'Buy' ? s.buy : s.sell;
-        if (sh.pct == null || s.normal == null || sh.totalCount < 10) continue;
-        const gap = Math.abs(sh.pct - s.normal);
-        if (!best || gap > best.gap) {
-          const lead = inTen(sh.pct);
-          const who = side === 'Buy' ? 'buys' : 'sells';
-          best = { text: sh.pct < s.normal && !lead.startsWith('Under') ? `Only ${lead} ${who} came when ${short}` : `${lead} ${who} came when ${short}`, gap };
-        }
-      }
+    for (const [side, model] of [['Buy', buyModel], ['Sell', sellModel]] as const) {
+      model.forEach((r, i) => {
+        if (r.did == null || r.random == null || r.share.totalCount < 10) return;
+        const gap = r.did - r.random;
+        const short = (side === 'Buy' ? BUY_HABITS : SELL_HABITS)[i].short;
+        if (!best || gap > best.gap) best = { text: `${inTen(r.did)} ${side === 'Buy' ? 'buys' : 'sells'} came when ${short}`, gap };
+      });
     }
-    return best?.text ?? 'Not enough trades in this view';
-  }, [model]);
+    return (best as { text: string } | null)?.text ?? 'Not enough trades in this view';
+  }, [buyModel, sellModel]);
 
-  // traffic lights (same model for bars and table)
+  // timing score (same model for bars and table)
   const lm = useMemo(() => lightsModel(trades, m, weight), [trades, m, weight]);
   const lightRows = useMemo(() => lightsTableRows(lm), [lm]);
-  const segs = (side: 'Buy' | 'Sell'): Segment[] =>
+  const goodPct = lightRows.find((r) => r.kind === 'good')?.buyPct ?? null;
+  const segs = (side: Side): Segment[] =>
     (side === 'Buy' ? lm.buy : lm.sell)
-      .filter((s) => s.value > 0 || ['well', 'mixed', 'poor'].includes(s.kind))
-      .map((s) => ({ key: s.key, label: SHORT[s.key] ?? s.key, value: s.value, color: VERDICT_COLOR[s.key as keyof typeof VERDICT_COLOR] }));
-  const wellPct = lightRows.find((r) => r.kind === 'well')?.buyPct ?? null;
-
-  const lightTip = (side: 'Buy' | 'Sell') => (s: Segment, share: number): TipContent => {
-    const seg = (side === 'Buy' ? lm.buy : lm.sell).find((x) => x.key === s.key)!;
-    const total = (side === 'Buy' ? buys : sells).length;
-    const word = side === 'Buy' ? 'buys' : 'sells';
-    const list = (side === 'Buy' ? buys : sells).filter((t) => t.label[m].text === s.key);
+      .filter((s) => s.value > 0 || ['good', 'mixed', 'bad'].includes(s.kind))
+      .map((s) => ({ key: s.kind, label: s.kind === 'ipo' ? 'Before listing' : kindName(s.kind, side), value: s.value, color: KIND_COLOR[s.kind] }));
+  const lightTip = (side: Side) => (s: Segment, share: number): TipContent => {
+    const kind = s.key as Kind;
+    const seg = (side === 'Buy' ? lm.buy : lm.sell).find((x) => x.kind === kind)!;
+    const all = side === 'Buy' ? buys : sells;
+    const list = all.filter((t) => labelKind(t.label[m]) === kind);
     return {
-      title: s.key === 'Mixed' ? `Mixed ${side === 'Buy' ? 'buy' : 'sell'}s` : SHORT[s.key] ?? s.key,
-      color: s.color === VERDICT_COLOR['Bought before listing (IPO)'] ? C.na : s.color,
-      lead: `${seg.count} of ${total} ${word} ${seg.count === 1 && seg.kind === 'ipo' ? KIND_WORDS.ipo : KIND_WORDS[seg.kind]}.`,
+      title: kindName(kind, side),
+      color: kindInk(kind),
+      lead: `${seg.count} of ${all.length} ${side === 'Buy' ? 'buys' : 'sells'} ${KIND_SAY[kind]}.`,
       rows: [
         { label: isCount ? 'Share' : 'Share of money', value: pct1(share), color: s.color },
         { label: 'Amount', value: money(list.reduce((a, t) => a + amountOf(t), 0), filters.ccy) },
@@ -117,7 +88,7 @@ export default function BuysVsSells({ data }: { data: AppData }) {
       note: 'Click to list them',
     };
   };
-  const drawerTrades = drawer ? (drawer.side === 'Buy' ? buys : sells).filter((t) => t.label[m].text === drawer.label) : [];
+  const drawerTrades = drawer ? (drawer.side === 'Buy' ? buys : sells).filter((t) => labelKind(t.label[m]) === drawer.kind) : [];
   const vCell = (v: number, pct: number | null, count: number) => (count ? <Num main={isCount ? num(count) : money(v, filters.ccy)} sub={pct1(pct)} /> : <span className="tnum text-grey">—</span>);
 
   return (
@@ -126,97 +97,34 @@ export default function BuysVsSells({ data }: { data: AppData }) {
       <ChipStrip>
         <Chip icon={ShoppingBag} value={isCount ? num(buys.length) : money(buys.reduce((a, t) => a + amountOf(t), 0), filters.ccy)} label={isCount ? 'buys' : 'bought'} color={C.buy} />
         <Chip icon={HandCoins} value={isCount ? num(sells.length) : money(sells.reduce((a, t) => a + amountOf(t), 0), filters.ccy)} label={isCount ? 'sells' : 'sold'} color={C.sell} />
-        <Chip icon={Sparkles} value={pct0(wellPct)} label="well-timed buys" color={C.smart} />
+        <Chip icon={Sparkles} value={pct0(goodPct)} label="of buys came at a good time" color={C.smart} />
       </ChipStrip>
 
-      <Card className="mb-4">
-        <CardHeader
-          icon={Scale}
-          title="How often each check was true"
-          subtitle="Dark tick = how often it is true on a normal day"
-          right={
-            <div className="flex flex-wrap items-center gap-2">
-              {checkView === 'chart' && (
-                <Segmented<Mode>
-                  size="sm"
-                  ariaLabel="Percent or number"
-                  value={mode}
-                  onChange={setMode}
-                  options={[
-                    { value: 'pct', label: '% of trades' },
-                    { value: 'abs', label: isCount ? 'Number' : 'Amount' },
-                  ]}
-                />
-              )}
-              <CardViewToggle value={checkView} onChange={setCheckView} />
-            </div>
-          }
-        />
-        <ChartOrTable
-          view={checkView}
-          minHeight={420}
-          chart={<Butterfly rows={rows} max={max} fmt={fmt} tip={tip} ariaLabel="Share of buys and sells for each check" />}
-          table={
-            <DataTable
-              ariaLabel="How often each check was true"
-              rows={tableRows}
-              rowKey={(r) => r.key}
-              columns={[
-                {
-                  key: 'check',
-                  header: 'Check',
-                  cell: (r) => (
-                    <div className="min-w-[170px]">
-                      <div className="font-semibold text-ink">{r.label}</div>
-                      <div className="text-label text-grey">{r.group}</div>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'buys',
-                  header: 'Buys',
-                  info: 'Share of our buys where this was true. Green = better timed than a normal day, red = worse',
-                  align: 'right',
-                  sort: (r) => r.buyPct,
-                  bar: { value: (r) => r.buyPct, max: 100, color: C.buy },
-                  cell: (r) => <Num main={pct1(r.buyPct)} sub={isCount ? `${r.buyYes} of ${r.buyN}` : money(r.buyYesW, filters.ccy)} color={toneColor(r.key, 'Buy', r.buyPct, r.normal)} />,
-                },
-                {
-                  key: 'sells',
-                  header: 'Sells',
-                  info: 'Share of our sells where this was true. Green = better timed than a normal day, red = worse',
-                  align: 'right',
-                  sort: (r) => r.sellPct,
-                  bar: { value: (r) => r.sellPct, max: 100, color: C.sell },
-                  cell: (r) => <Num main={pct1(r.sellPct)} sub={isCount ? `${r.sellYes} of ${r.sellN}` : money(r.sellYesW, filters.ccy)} color={toneColor(r.key, 'Sell', r.sellPct, r.normal)} />,
-                },
-                { key: 'normal', header: 'Normal day', info: 'How often this was true on ordinary trading days', align: 'right', sort: (r) => r.normal, cell: (r) => <Num main={pct1(r.normal)} color={C.slate} /> },
-                { key: 'cant', header: "Couldn't check", info: 'Trades too new or without data for this check (buys / sells)', align: 'right', cell: (r) => <span className="tnum text-grey">{`${r.cantBuy} / ${r.cantSell}`}</span> },
-              ]}
-            />
-          }
-        />
-      </Card>
+      {/* side by side as charts; stacked full width as tables so every column fits */}
+      <div className={`mb-4 grid grid-cols-1 gap-4 ${buyView === 'chart' && sellView === 'chart' ? 'lg:grid-cols-2' : ''}`}>
+        <HabitCard side="Buy" view={buyView} setView={setBuyView} model={buyModel} trades={trades} market={m} isCount={isCount} ccy={filters.ccy} />
+        <HabitCard side="Sell" view={sellView} setView={setSellView} model={sellModel} trades={trades} market={m} isCount={isCount} ccy={filters.ccy} />
+      </div>
 
       <Card>
-        <CardHeader icon={TrafficCone} title="Traffic lights" subtitle="Click a colour or row to see those trades" accent={C.mixed} right={<CardViewToggle value={lightView} onChange={setLightView} />} />
+        <CardHeader icon={Gauge} title="Timing score" subtitle="Good time = most of our 6 signs said go · click to list" accent={C.mixed} right={<CardViewToggle value={lightView} onChange={setLightView} />} />
         <ChartOrTable
           view={lightView}
           minHeight={150}
           chart={
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <HundredBar title="Buys" titleColor={C.buy} segments={segs('Buy')} tip={lightTip('Buy')} onSegmentClick={(s) => setDrawer({ side: 'Buy', label: s.key })} />
-              <HundredBar title="Sells" titleColor={C.sell} segments={segs('Sell')} tip={lightTip('Sell')} onSegmentClick={(s) => setDrawer({ side: 'Sell', label: s.key })} />
+              <HundredBar title="Buys" titleColor={C.buy} segments={segs('Buy')} tip={lightTip('Buy')} onSegmentClick={(s) => setDrawer({ side: 'Buy', kind: s.key as Kind })} />
+              <HundredBar title="Sells" titleColor={C.sell} segments={segs('Sell')} tip={lightTip('Sell')} onSegmentClick={(s) => setDrawer({ side: 'Sell', kind: s.key as Kind })} />
             </div>
           }
           table={
             <DataTable
-              ariaLabel="Traffic lights"
+              ariaLabel="Timing score"
               rows={lightRows}
               rowKey={(r) => r.kind}
-              onRowClick={(r) => setDrawer(r.buyCount ? { side: 'Buy', label: r.buyLabel } : { side: 'Sell', label: r.sellLabel! })}
+              onRowClick={(r) => setDrawer({ side: r.buyCount ? 'Buy' : 'Sell', kind: r.kind })}
               columns={[
-                { key: 'label', header: 'Label', cell: (r) => <TChip tone={KIND_TONE[r.kind]}>{r.name}</TChip>, total: <span className="font-bold">Total</span> },
+                { key: 'score', header: 'Timing score', cell: (r) => <TChip tone={KIND_TONE[r.kind]}>{r.kind === 'good' ? 'Good time' : r.kind === 'bad' ? 'Bad time' : kindName(r.kind, 'Buy')}</TChip>, total: <span className="font-bold">Total</span> },
                 {
                   key: 'buys',
                   header: 'Buys',
@@ -226,7 +134,7 @@ export default function BuysVsSells({ data }: { data: AppData }) {
                   bar: { value: (r) => r.buyPct, max: 100, color: C.buy },
                   total: vCell(lm.buy.reduce((a, s) => a + s.value, 0), 100, buys.length),
                   cell: (r) => (
-                    <button onClick={(e) => (e.stopPropagation(), r.buyCount && setDrawer({ side: 'Buy', label: r.buyLabel }))} className="hover:underline">
+                    <button onClick={(e) => (e.stopPropagation(), r.buyCount && setDrawer({ side: 'Buy', kind: r.kind }))} className="hover:underline">
                       {vCell(r.buyValue, r.buyPct, r.buyCount)}
                     </button>
                   ),
@@ -240,11 +148,12 @@ export default function BuysVsSells({ data }: { data: AppData }) {
                   bar: { value: (r) => r.sellPct, max: 100, color: C.sell },
                   total: vCell(lm.sell.reduce((a, s) => a + s.value, 0), 100, sells.length),
                   cell: (r) => (
-                    <button onClick={(e) => (e.stopPropagation(), r.sellCount && r.sellLabel && setDrawer({ side: 'Sell', label: r.sellLabel }))} className="hover:underline">
+                    <button onClick={(e) => (e.stopPropagation(), r.sellCount && setDrawer({ side: 'Sell', kind: r.kind }))} className="hover:underline">
                       {vCell(r.sellValue, r.sellPct, r.sellCount)}
                     </button>
                   ),
                 },
+                meaningCol<(typeof lightRows)[number]>((r) => KIND_MEANING[r.kind]),
               ]}
             />
           }
@@ -254,16 +163,16 @@ export default function BuysVsSells({ data }: { data: AppData }) {
       <Drawer
         open={!!drawer}
         onClose={() => setDrawer(null)}
-        color={drawer ? (VERDICT_COLOR[drawer.label as keyof typeof VERDICT_COLOR] === VERDICT_COLOR['Bought before listing (IPO)'] ? C.na : VERDICT_COLOR[drawer.label as keyof typeof VERDICT_COLOR]) : C.brand}
-        title={drawer ? `${drawer.label} · ${drawerTrades.length} ${drawer.side === 'Buy' ? 'buys' : 'sells'}` : ''}
-        subtitle="✓ good signs met · ✗ good signs missed"
+        color={drawer ? kindInk(drawer.kind) : C.brand}
+        title={drawer ? `${kindName(drawer.kind, drawer.side)} · ${drawerTrades.length} ${drawer.side === 'Buy' ? 'buys' : 'sells'}` : ''}
+        subtitle="✓ = the sign said go · ✗ = the sign said wait"
       >
         {drawer && (
           <button
-            onClick={() => navigate('book', null, bookLink(drawer.side, drawer.label))}
+            onClick={() => navigate('book', null, drawer.kind === 'ipo' ? { side: drawer.side, label: 'na', tag: 'ipo' } : { side: drawer.side, label: drawer.kind })}
             className="mb-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-black/10 bg-white text-ctl font-semibold text-brand shadow-sm hover:border-brand/40"
           >
-            Open these trades in the Trade Book →
+            Open these in the All trades list →
           </button>
         )}
         <TradeList trades={drawerTrades} market={m} ccy={filters.ccy} onOpen={(t) => navigate('book', null, { q: t.name, open: t.id })} />
@@ -272,23 +181,85 @@ export default function BuysVsSells({ data }: { data: AppData }) {
   );
 }
 
-/** Green when this side did better than a normal day, red when worse, amber when about the same. */
-function toneColor(key: string, side: 'Buy' | 'Sell', pct: number | null, normal: number | null): string {
-  if (pct == null || normal == null) return C.slate;
-  const d = (pct - normal) * (goodWhenHigher(key, side) ? 1 : -1);
-  return d > 3 ? '#15803D' : d < -3 ? '#B91C1C' : '#B45309';
-}
-
-/** Trade Book filters for a traffic-light segment. */
-function bookLink(side: 'Buy' | 'Sell', label: string): Record<string, string> {
-  if (label === 'Bought before listing (IPO)') return { side, label: 'na', tag: 'ipo' };
-  const kind = label.startsWith('Well-timed') ? 'well' : label.startsWith('Poorly') ? 'poor' : label === 'Mixed' ? 'mixed' : 'na';
-  return { side, label: kind };
-}
-
-function niceMax(v: number): number {
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
-  const n = v / p;
-  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
-  return step * p;
+/** "Our buying habits" / "Our selling habits": each row is a good habit, so higher is always better. */
+function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }: { side: Side; view: CardView; setView: (v: CardView) => void; model: HabitRow[]; trades: Trade[]; market: MarketKey; isCount: boolean; ccy: 'inr' | 'usd' }) {
+  const habits = side === 'Buy' ? BUY_HABITS : SELL_HABITS;
+  const word = side === 'Buy' ? 'buys' : 'sells';
+  const skips = useMemo(() => habitSkips(trades, market, side), [trades, market, side]);
+  const tip = (key: string): TipContent => {
+    const i = model.findIndex((r) => r.key === key);
+    const r = model[i];
+    const clause = habits[i].label.replace(/^(Bought|Sold) /, '');
+    const tag = /\((P\/[EB])\)$/.exec(habits[i].label)?.[1];
+    const verdict = r.verdict ? ` That's ${VERDICT_WORDS[r.verdict].toLowerCase()}.` : '';
+    const skipped = r.share.tooNew + r.share.noData;
+    return {
+      title: habits[i].label.replace(/ \((VIX|P\/[EB])[^)]*\)$/, ''),
+      color: r.verdict ? VERDICT_BAR[r.verdict] : C.na,
+      lead: isCount
+        ? `${r.share.yesCount} of ${r.share.totalCount} ${word} were made ${clause}.${verdict}`
+        : `${pct0(r.did)} of the money we ${side === 'Buy' ? 'bought' : 'sold'} went in ${clause}.${verdict}`,
+      rows: [
+        { label: 'We did it', value: pct1(r.did), color: side === 'Buy' ? C.buy : C.sell },
+        { label: RANDOM_DAY, value: pct1(r.random), color: C.ink },
+        ...(skipped ? [{ label: `${skipped} skipped: company too new or losing money`, muted: true }] : []),
+      ],
+      note: tag ? EXPLAIN[tag] : /VIX/.test(habits[i].label) ? 'VIX = India’s market fear gauge; above 15 means nervous' : undefined,
+    };
+  };
+  const skipLine = [
+    skips.tooNew ? `Some trades were skipped because the company was too new to compare (${skips.tooNew} ${word}).` : '',
+    skips.losses ? `A few were skipped because the company was losing money (${skips.losses} ${word}).` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <Card className="flex flex-col">
+      <CardHeader
+        icon={side === 'Buy' ? ShoppingBag : ThumbsUp}
+        title={side === 'Buy' ? 'Our buying habits' : 'Our selling habits'}
+        subtitle="Higher than a random day = a good habit"
+        accent={side === 'Buy' ? C.buy : C.sell}
+        right={<CardViewToggle value={view} onChange={setView} />}
+      />
+      <ChartOrTable
+        view={view}
+        minHeight={view === 'chart' ? 560 : 0}
+        chart={<HabitBars rows={habitBars(model)} tip={tip} ariaLabel={side === 'Buy' ? 'Our buying habits' : 'Our selling habits'} />}
+        table={
+          <DataTable
+            ariaLabel={side === 'Buy' ? 'Our buying habits' : 'Our selling habits'}
+            rows={model}
+            rowKey={(r) => r.key}
+            columns={[
+              {
+                key: 'habit',
+                header: side === 'Buy' ? 'Good buying habit' : 'Good selling habit',
+                info: 'P/E = price vs yearly profit. P/B = price vs what the company owns',
+                cell: (r) => <span className="block min-w-[150px] max-w-[340px] whitespace-normal font-semibold text-ink sm:min-w-[220px]">{r.label}</span>,
+              },
+              {
+                key: 'did',
+                header: 'We did it',
+                info: `Share of our ${isCount ? word : 'money'} that followed this habit`,
+                align: 'right',
+                sort: (r) => r.did,
+                cell: (r) => <Num main={pct1(r.did)} sub={isCount ? `${r.share.yesCount} of ${r.share.totalCount}` : money(r.share.yes, ccy)} color={r.verdict === 'better' ? '#15803D' : r.verdict === 'worse' ? '#B91C1C' : C.ink} />,
+              },
+              { key: 'random', header: RANDOM_DAY, info: 'How often this was true across all trading days, as if we picked days by chance', align: 'right', sort: (r) => r.random, cell: (r) => <Num main={pct1(r.random)} color={C.slate} /> },
+              {
+                key: 'verdict',
+                header: 'Verdict',
+                info: 'Better or worse than chance = at least 5 points above or below a random day',
+                sort: (r) => (r.did != null && r.random != null ? r.did - r.random : null),
+                cell: (r) => (r.verdict ? <TChip tone={VERDICT_TONE[r.verdict]}>{`${VERDICT_ICON[r.verdict]} ${VERDICT_WORDS[r.verdict]}`}</TChip> : <span className="text-grey">—</span>),
+              },
+              meaningCol<HabitRow>((r) => (r.verdict === 'better' ? { v: 'good', text: r.good } : r.verdict === 'worse' ? { v: 'bad', text: r.bad } : r.verdict === 'same' ? { v: 'same', text: 'No real pattern either way' } : null)),
+            ]}
+          />
+        }
+      />
+      {skipLine && <p className="mt-3 text-label text-grey">{skipLine}</p>}
+    </Card>
+  );
 }

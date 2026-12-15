@@ -24,6 +24,38 @@ export function Chip({ tone, children, solid = false }: { tone: Tone; children: 
   );
 }
 
+/** "What it means": a verdict chip with a mark and at most 6 plain words. */
+export type MeaningKind = 'good' | 'bad' | 'same' | 'wait';
+const MEANING: Record<MeaningKind, { tone: Tone; mark: string }> = {
+  good: { tone: 'good', mark: '✅' },
+  bad: { tone: 'bad', mark: '❌' },
+  same: { tone: 'na', mark: '➖' },
+  wait: { tone: 'na', mark: '⏳' },
+};
+export interface MeaningValue {
+  v: MeaningKind;
+  text: string;
+}
+export function Meaning({ v, text }: MeaningValue) {
+  return (
+    <Chip tone={MEANING[v].tone}>
+      <span aria-hidden>{MEANING[v].mark}</span> {text}
+    </Chip>
+  );
+}
+/** The last column of every table. */
+export function meaningCol<R>(fn: (r: R) => MeaningValue | null, info?: string): DCol<R> {
+  return {
+    key: 'meaning',
+    header: 'What it means',
+    info,
+    cell: (r) => {
+      const m = fn(r);
+      return m ? <Meaning {...m} /> : <span className="text-grey">—</span>;
+    },
+  };
+}
+
 /** A number with a quieter second part, e.g. "45%" + "142 of 361". */
 export function Num({ main, sub, color }: { main: ReactNode; sub?: ReactNode; color?: string }) {
   return (

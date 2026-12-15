@@ -2,7 +2,10 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Table2, Search, Download, ChevronDown, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, ListChecks, ShoppingBag, HandCoins, Check, X as XIcon, Minus } from 'lucide-react';
 import type { AppData, HorizonKey, Trade } from '../../lib/types';
 import { useAppState, useFilteredTrades } from '../../lib/state';
-import { C, VERDICT_COLOR, MARKET_COLOR } from '../../lib/palette';
+import { C, MARKET_COLOR } from '../../lib/palette';
+import { BAND_NAME, KIND_COLOR, NEW_MONEY, kindInk, labelKind, labelName, plainTag, vsMarketShort, type BandKey } from '../../lib/words';
+import { BAND } from '../../lib/dataKeys';
+import { Meaning, type MeaningValue } from '../../components/ui/DataTable';
 import { dateLabel, inr, money, num, pct0 } from '../../lib/format';
 import { signed } from '../../lib/metrics';
 import { signsOf, type Sign } from '../../lib/signs';
@@ -11,25 +14,26 @@ import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
 import { Segmented } from '../../components/ui/Controls';
 import { FloatingTooltip, type TipContent } from '../../components/charts/ChartBase';
 
-type Kind = 'well' | 'mixed' | 'poor' | 'na';
+type Kind = 'good' | 'mixed' | 'bad' | 'na';
 type TagKey = 'new' | 'ipo' | 'deal';
-const KIND_OF: Record<string, Kind> = { green: 'well', amber: 'mixed', red: 'poor', not_enough_data: 'na' };
+const KIND_OF: Record<string, Kind> = { green: 'good', amber: 'mixed', red: 'bad', not_enough_data: 'na' };
 const KINDS: { key: Kind; label: string; color: string }[] = [
-  { key: 'well', label: 'Well-timed', color: C.smart },
-  { key: 'mixed', label: 'Mixed', color: C.mixed },
-  { key: 'poor', label: 'Poorly timed', color: C.risky },
-  { key: 'na', label: 'Not enough data', color: C.na },
+  { key: 'good', label: 'Good time', color: KIND_COLOR.good },
+  { key: 'mixed', label: 'Mixed', color: KIND_COLOR.mixed },
+  { key: 'bad', label: 'Bad time', color: KIND_COLOR.bad },
+  { key: 'na', label: 'Not enough data', color: KIND_COLOR.na },
 ];
 const TAGS: { key: TagKey; label: string; color: string }[] = [
-  { key: 'new', label: 'New money', color: C.brand },
-  { key: 'ipo', label: 'Bought before listing', color: C.violet },
+  { key: 'new', label: NEW_MONEY, color: C.brand },
+  { key: 'ipo', label: 'Bought before it was listed', color: C.violet },
   { key: 'deal', label: 'Special deal', color: C.pink },
 ];
+const SHORT_KIND: Record<string, string> = { good: 'Good time', mixed: 'Mixed', bad: 'Bad time', na: 'Not enough data', ipo: 'Before listing' };
 const H_LABEL: Record<HorizonKey, string> = { '3m': '3 months', '6m': '6 months', '12m': '12 months' };
-const SPOT: Record<string, { label: string; color: string }> = {
-  'Near bottom': { label: 'Near bottom', color: C.buy },
-  Middle: { label: 'Middle', color: C.mixed },
-  'Near top': { label: 'Near top', color: C.sell },
+const RANGE: Record<BandKey, { label: string; color: string }> = {
+  [BAND.low]: { label: 'Close to low', color: C.buy },
+  [BAND.mid]: { label: 'In between', color: C.mixed },
+  [BAND.high]: { label: 'Close to high', color: C.sell },
 };
 
 function tagsOf(t: Trade): TagKey[] {
@@ -40,7 +44,7 @@ function tagsOf(t: Trade): TagKey[] {
   return out;
 }
 
-type SortKey = 'date' | 'stock' | 'side' | 'amount' | 'qty' | 'price' | 'label' | 'spot' | 'after';
+type SortKey = 'date' | 'stock' | 'side' | 'amount' | 'qty' | 'price' | 'label' | 'range' | 'after';
 
 export default function TradeBook({ data }: { data: AppData }) {
   const { trades, filters, amountOf } = useFilteredTrades(data.trades);
@@ -95,10 +99,10 @@ export default function TradeBook({ data }: { data: AppData }) {
           return t.avg_price;
         case 'label':
           return t.label[m].score ?? -1;
-        case 'spot':
+        case 'range':
           return t.checks.position ?? -1;
         case 'after':
-          return t.checks.after[h]?.markets[m]?.beat_market ?? -1e9;
+          return (t.side === 'Buy' ? t.checks.after[h]?.markets[m]?.beat_market : t.checks.after[h] ? -t.checks.after[h]!.stock : null) ?? -1e9;
       }
     };
     return [...list].sort((a, b) => {
@@ -118,17 +122,17 @@ export default function TradeBook({ data }: { data: AppData }) {
 
   const bought = list.filter((t) => t.side === 'Buy').reduce((a, t) => a + amountOf(t), 0);
   const sold = list.filter((t) => t.side === 'Sell').reduce((a, t) => a + amountOf(t), 0);
-  const wellPct = list.length ? (list.filter((t) => t.label[m].label === 'green').length / list.length) * 100 : null;
-  const banner = list.length ? `${num(list.length)} trades in view, ${pct0(wellPct)} well-timed` : 'No trades match these filters';
+  const goodPct = list.length ? (list.filter((t) => t.label[m].label === 'green').length / list.length) * 100 : null;
+  const banner = list.length ? `${num(list.length)} trades in view, ${pct0(goodPct)} at a good time` : 'No trades match these filters';
 
   const head = (key: SortKey, label: string, align: 'left' | 'right' | 'center' = 'left', extraCls = '') => (
     <th
       onClick={() => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === 'stock' ? 1 : -1 }))}
-      className={`cursor-pointer select-none whitespace-nowrap px-2 py-2 text-label font-semibold uppercase tracking-wide hover:bg-white/10 text-${align} ${extraCls}`}
+      className={`cursor-pointer select-none px-2 py-2 text-label font-semibold uppercase tracking-wide hover:bg-white/10 text-${align} ${extraCls}`}
       style={extraCls.includes('sticky') ? { background: C.deep } : undefined}
     >
       <span className={`inline-flex items-center gap-1 ${align === 'right' ? 'flex-row-reverse' : ''}`}>
-        {label}
+        <span className="max-w-[8.5rem] leading-tight">{label}</span>
         {sort.key === key ? sort.dir === 1 ? <ArrowUp size={11} /> : <ArrowDown size={11} /> : <ArrowUpDown size={10} className="opacity-50" />}
       </span>
     </th>
@@ -141,7 +145,7 @@ export default function TradeBook({ data }: { data: AppData }) {
       content: {
         title: `${s.short} · ${t.name}`,
         color: s.good == null ? C.na : s.good ? C.smart : C.risky,
-        lead: s.good == null ? 'This sign couldn’t be checked for this trade.' : `A ${s.good ? 'good' : 'bad'} sign for this ${t.side.toLowerCase()}.`,
+        lead: s.good == null ? 'This sign couldn’t be checked for this trade.' : `This sign said ${s.good ? 'go' : 'wait'} for this ${t.side.toLowerCase()}.`,
         rows: [],
         note: s.detail,
       },
@@ -161,7 +165,7 @@ export default function TradeBook({ data }: { data: AppData }) {
           icon={Table2}
           accent={C.violet}
           title="Every decision"
-          subtitle="Click a row for fills, checks and what happened next"
+          subtitle="Click a row for the details, the signs and what happened after"
           right={
             <button
               onClick={() => exportXlsx(sorted, m, filters.ccy, data.meta.markets[m].name)}
@@ -195,9 +199,9 @@ export default function TradeBook({ data }: { data: AppData }) {
               value={h}
               onChange={(v) => set({ h: v === '6m' ? null : v })}
               options={[
-                { value: '3m', label: '3 m' },
-                { value: '6m', label: '6 m' },
-                { value: '12m', label: '12 m' },
+                { value: '3m', label: '3 months' },
+                { value: '6m', label: '6 months' },
+                { value: '12m', label: '12 months' },
               ]}
             />
           </div>
@@ -228,27 +232,28 @@ export default function TradeBook({ data }: { data: AppData }) {
                 <th className="hidden w-7 sm:table-cell" />
                 {head('date', 'Date', 'left', 'hidden sm:table-cell')}
                 {head('stock', 'Stock', 'left', 'sticky left-0 z-[11] sm:static')}
-                {head('side', 'Side')}
+                {head('side', 'Buy or sell')}
                 {head('amount', 'Amount', 'right')}
-                {head('qty', 'Qty', 'right')}
+                {head('qty', 'Shares', 'right')}
                 {head('price', 'Price', 'right')}
-                {head('label', 'Label')}
-                <th className="whitespace-nowrap px-2 py-2 text-left text-label font-semibold uppercase tracking-wide" title="100-day, 200-day, P/E, P/B, fear meter, market 3 months">
-                  Signs
+                {head('label', 'Timing score')}
+                <th className="whitespace-nowrap px-2 py-2 text-left text-label font-semibold uppercase tracking-wide" title="The 6 signs: 100-day average, 200-day average, expensive or cheap (P/E), expensive or cheap (price-to-book), market mood, market in the last 3 months. ✓ = said go, ✗ = said wait">
+                  The 6 signs
                 </th>
-                {head('spot', 'Price range')}
-                {head('after', `After ${h.replace('m', ' m')}`, 'right')}
-                <th className="px-2 py-2 text-left text-label font-semibold uppercase tracking-wide">Tags</th>
+                {head('range', 'Where was the price?')}
+                {head('after', `How did it do after ${H_LABEL[h]}?`, 'right')}
+                <th className="px-2 py-2 text-left text-label font-semibold uppercase tracking-wide">What it means</th>
               </tr>
             </thead>
             <tbody>
               {sorted.map((t, i) => {
                 const lab = t.label[m];
-                const vColor = VERDICT_COLOR[lab.text as keyof typeof VERDICT_COLOR] ?? C.na;
+                const lk = labelKind(lab);
+                const vColor = kindInk(lk);
                 const a = t.checks.after[h];
                 const beat = a?.markets[m]?.beat_market ?? null;
                 const isOpen = open === t.id;
-                const band = t.checks.position_band ? SPOT[t.checks.position_band] : null;
+                const band = t.checks.position_band ? RANGE[t.checks.position_band as BandKey] : null;
                 return (
                   <Fragment key={t.id}>
                     <tr
@@ -263,6 +268,18 @@ export default function TradeBook({ data }: { data: AppData }) {
                       <td className="sticky left-0 z-[1] max-w-[180px] px-2 py-1.5 sm:static" style={{ background: isOpen ? '#F3F0FF' : i % 2 ? '#F8FAFC' : '#FFFFFF' }}>
                         <div className="truncate font-semibold text-ink">{t.name}</div>
                         <div className="tnum text-label text-grey sm:hidden">{dateLabel(t.trade_date)}</div>
+                        {tagsOf(t).length > 0 && (
+                          <div className="mt-0.5 flex flex-wrap gap-1">
+                            {tagsOf(t).map((k) => {
+                              const g = TAGS.find((x) => x.key === k)!;
+                              return (
+                                <span key={k} className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label font-semibold" style={{ background: `${g.color}1A`, color: g.color }}>
+                                  {g.label}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                       </td>
                       <td className="px-2 py-1.5">
                         <span className="rounded-md px-1.5 py-0.5 text-label font-bold text-white" style={{ background: t.side === 'Buy' ? C.buy : C.sell }}>
@@ -273,8 +290,8 @@ export default function TradeBook({ data }: { data: AppData }) {
                       <td className="tnum whitespace-nowrap px-2 py-1.5 text-right text-slate-600">{num(t.qty)}</td>
                       <td className="tnum whitespace-nowrap px-2 py-1.5 text-right text-slate-600">{inr(t.avg_price)}</td>
                       <td className="whitespace-nowrap px-2 py-1.5">
-                        <span className="rounded-full px-2 py-0.5 text-label font-semibold" style={{ background: `${vColor}22`, color: vColor === VERDICT_COLOR['Bought before listing (IPO)'] ? C.slate : vColor }}>
-                          {lab.text}
+                        <span className="rounded-full px-2 py-0.5 text-label font-semibold" style={{ background: `${vColor}22`, color: lk === 'ipo' || lk === 'na' ? C.slate : vColor }} title={labelName(lab, t.side)}>
+                          {SHORT_KIND[lk]}
                         </span>
                       </td>
                       <td className="px-2 py-1.5">
@@ -287,7 +304,7 @@ export default function TradeBook({ data }: { data: AppData }) {
                               onMouseLeave={() => setTip(null)}
                               className="grid h-5 w-5 place-items-center rounded"
                               style={{ background: s.good == null ? '#F1F5F9' : s.good ? `${C.smart}22` : `${C.risky}1C`, color: s.good == null ? C.na : s.good ? '#15803D' : '#B91C1C' }}
-                              aria-label={`${s.short}: ${s.good == null ? 'unknown' : s.good ? 'good' : 'bad'}`}
+                              aria-label={`${s.short}: ${s.good == null ? 'not known' : s.good ? 'said go' : 'said wait'}`}
                             >
                               {s.good == null ? <Minus size={11} strokeWidth={3} /> : s.good ? <Check size={11} strokeWidth={3} /> : <XIcon size={11} strokeWidth={3} />}
                             </span>
@@ -303,20 +320,11 @@ export default function TradeBook({ data }: { data: AppData }) {
                           <span className="text-grey">—</span>
                         )}
                       </td>
-                      <td className="tnum whitespace-nowrap px-2 py-1.5 text-right font-bold" style={{ color: beat == null ? C.na : beat >= 0 ? '#15803D' : '#B91C1C' }}>
-                        {beat == null ? 'Too recent' : signed(beat, 0)}
+                      <td className="tnum whitespace-nowrap px-2 py-1.5 text-right font-bold" style={{ color: !a ? C.na : (t.side === 'Buy' ? (beat ?? 0) >= 0 : a.stock < 0) ? '#15803D' : '#B91C1C' }}>
+                        {!a ? 'Too recent' : t.side === 'Buy' ? vsMarketShort(beat) : `${a.stock < 0 ? 'Fell' : 'Rose'} ${Math.abs(a.stock).toFixed(0)}%`}
                       </td>
-                      <td className="px-2 py-1.5">
-                        <span className="flex flex-wrap gap-1">
-                          {tagsOf(t).map((k) => {
-                            const g = TAGS.find((x) => x.key === k)!;
-                            return (
-                              <span key={k} className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label font-semibold" style={{ background: `${g.color}1A`, color: g.color }}>
-                                {g.label}
-                              </span>
-                            );
-                          })}
-                        </span>
+                      <td className="whitespace-nowrap px-2 py-1.5">
+                        <Meaning {...tradeMeaning(t.side, beat, a?.stock ?? null, !!a)} />
                       </td>
                     </tr>
                     {isOpen && (
@@ -348,6 +356,16 @@ export default function TradeBook({ data }: { data: AppData }) {
   );
 }
 
+/** A trade's result in plain words (buys vs the market; sells: did the stock fall after?). */
+function tradeMeaning(side: 'Buy' | 'Sell', beat: number | null, after: number | null, judged: boolean): MeaningValue {
+  if (!judged) return { v: 'wait', text: 'Too recent to tell' };
+  if (side === 'Buy') {
+    if (beat == null) return { v: 'wait', text: 'Too recent to tell' };
+    return beat > 5 ? { v: 'good', text: 'Did better than the market' } : beat < -5 ? { v: 'bad', text: 'Did worse than the market' } : { v: 'same', text: 'Same as the market' };
+  }
+  return after != null && after < 0 ? { v: 'good', text: 'Sold before a fall' } : { v: 'bad', text: 'Sold too early' };
+}
+
 function FilterChip({ active, color, onClick, children }: { active: boolean; color: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
@@ -366,14 +384,14 @@ function RowDetail({ t, market, marketName, ccy }: { t: Trade; market: 'smallcap
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div>
-        <div className="mb-2 text-label font-semibold uppercase tracking-wide text-grey">Fills</div>
+        <div className="mb-2 text-label font-semibold uppercase tracking-wide text-grey">Each part of the order</div>
         <table className="w-full text-body">
           <thead>
             <tr className="text-label text-grey">
-              <th className="pb-1 text-left font-semibold">Tran ID</th>
-              <th className="pb-1 text-right font-semibold">Qty</th>
+              <th className="pb-1 text-left font-semibold">Ref no.</th>
+              <th className="pb-1 text-right font-semibold">Shares</th>
               <th className="pb-1 text-right font-semibold">Price</th>
-              <th className="pb-1 text-right font-semibold">Settles</th>
+              <th className="pb-1 text-right font-semibold">Completed</th>
             </tr>
           </thead>
           <tbody>
@@ -389,12 +407,12 @@ function RowDetail({ t, market, marketName, ccy }: { t: Trade; market: 'smallcap
         </table>
         <div className="mt-2 text-label text-grey">
           Total {money(ccy === 'usd' ? t.value_usd : t.value_inr, ccy)}
-          {t.tags.map((g) => ` · ${g.text}`)}
-          {t.new_money && t.flow_link ? ` · new money ${money(t.flow_link.usd, 'usd')} arrived ${dateLabel(t.flow_link.date)}` : ''}
+          {t.tags.map((g) => ` · ${plainTag(g.kind, g.text)}`)}
+          {t.new_money && t.flow_link ? ` · ${money(t.flow_link.usd, 'usd')} of new investor money arrived on ${dateLabel(t.flow_link.date)}` : ''}
         </div>
       </div>
       <div>
-        <div className="mb-2 text-label font-semibold uppercase tracking-wide text-grey">The checks on {dateLabel(t.trade_date)}</div>
+        <div className="mb-2 text-label font-semibold uppercase tracking-wide text-grey">The 6 signs on {dateLabel(t.trade_date)}</div>
         <ul className="space-y-1">
           {signs.map((s) => (
             <li key={s.key} className="flex items-start gap-2 text-body">
@@ -410,7 +428,7 @@ function RowDetail({ t, market, marketName, ccy }: { t: Trade; market: 'smallcap
         </ul>
       </div>
       <div>
-        <div className="mb-2 text-label font-semibold uppercase tracking-wide text-grey">What happened next</div>
+        <div className="mb-2 text-label font-semibold uppercase tracking-wide text-grey">What happened after</div>
         <table className="w-full text-body">
           <thead>
             <tr className="text-label text-grey">
@@ -422,7 +440,7 @@ function RowDetail({ t, market, marketName, ccy }: { t: Trade; market: 'smallcap
                   {marketName.replace('Nifty ', '')}
                 </span>
               </th>
-              <th className="pb-1 text-right font-semibold">Beat</th>
+              <th className="pb-1 text-right font-semibold">Better or worse</th>
             </tr>
           </thead>
           <tbody>
@@ -439,7 +457,7 @@ function RowDetail({ t, market, marketName, ccy }: { t: Trade; market: 'smallcap
                       </td>
                       <td className="tnum py-1 text-right text-slate-600">{signed(mk?.change ?? null, 1)}</td>
                       <td className="tnum py-1 text-right font-bold" style={{ color: (mk?.beat_market ?? 0) >= 0 ? '#15803D' : '#B91C1C' }}>
-                        {signed(mk?.beat_market ?? null, 1)}
+                        {vsMarketShort(mk?.beat_market ?? null, 1)}
                       </td>
                     </>
                   ) : (
@@ -460,7 +478,7 @@ function RowDetail({ t, market, marketName, ccy }: { t: Trade; market: 'smallcap
 
 /** Export the rows in view, with readable column names. */
 function exportXlsx(rows: Trade[], m: 'smallcap250' | 'nifty50' | 'midcap150', ccy: 'inr' | 'usd', marketName: string) {
-  const good = (g: boolean | null) => (g == null ? 'Unknown' : g ? 'Good' : 'Bad');
+  const good = (g: boolean | null) => (g == null ? 'Not known' : g ? 'Said go' : 'Said wait');
   const header = [
     'Date',
     'Stock',
@@ -469,20 +487,20 @@ function exportXlsx(rows: Trade[], m: 'smallcap250' | 'nifty50' | 'midcap150', c
     ccy === 'usd' ? 'Amount ($)' : 'Amount (₹)',
     'Quantity',
     'Average price (₹)',
-    `Label (vs ${marketName})`,
-    'Below / above 100-day average',
-    'Below / above 200-day average',
-    'Price tag (P/E)',
-    'Price-to-book (P/B)',
-    'Fear meter (VIX)',
-    'Market in the 3 months before',
-    'VIX',
+    `Timing score (vs ${marketName})`,
+    'Sign: price vs 100-day average',
+    'Sign: price vs 200-day average',
+    'Sign: expensive or cheap (P/E)',
+    'Sign: expensive or cheap (price-to-book)',
+    'Sign: market mood (nervous or calm)',
+    'Sign: market in the last 3 months',
+    'Market fear gauge (VIX)',
     '% up from the lowest price (3 months either side)',
-    'Where in the price range',
-    ...(['3m', '6m', '12m'] as HorizonKey[]).flatMap((x) => [`Stock move after ${H_LABEL[x]} (%)`, `${marketName} move after ${H_LABEL[x]} (%)`, `Beat the market after ${H_LABEL[x]} (pts)`]),
-    'New money',
-    'Tags',
-    'Own choice',
+    'Where was the price?',
+    ...(['3m', '6m', '12m'] as HorizonKey[]).flatMap((x) => [`Stock move after ${H_LABEL[x]} (%)`, `${marketName} move after ${H_LABEL[x]} (%)`, `Better (+) or worse (−) than the market after ${H_LABEL[x]} (points)`]),
+    NEW_MONEY,
+    'Notes',
+    'Our own decision',
   ];
   const data = rows.map((t) => {
     const s = signsOf(t, m);
@@ -494,7 +512,7 @@ function exportXlsx(rows: Trade[], m: 'smallcap250' | 'nifty50' | 'midcap150', c
       Math.round((ccy === 'usd' ? t.value_usd : t.value_inr) * 100) / 100,
       t.qty,
       Math.round(t.avg_price * 100) / 100,
-      t.label[m].text,
+      labelName(t.label[m], t.side),
       good(s[0].good),
       good(s[1].good),
       good(s[2].good),
@@ -503,17 +521,17 @@ function exportXlsx(rows: Trade[], m: 'smallcap250' | 'nifty50' | 'midcap150', c
       good(s[5].good),
       t.checks.vix,
       t.checks.position,
-      t.checks.position_band,
+      t.checks.position_band ? BAND_NAME[t.checks.position_band as BandKey] : null,
       ...(['3m', '6m', '12m'] as HorizonKey[]).flatMap((x) => {
         const a = t.checks.after[x];
         return [a?.stock ?? null, a?.markets[m]?.change ?? null, a?.markets[m]?.beat_market ?? null];
       }),
       t.new_money ? 'Yes' : 'No',
-      t.tags.map((g) => g.text).join('; '),
+      t.tags.map((g) => plainTag(g.kind, g.text)).join('; '),
       t.own_choice ? 'Yes' : 'No',
     ];
   });
   import('../../lib/xlsx').then(({ downloadXlsx }) =>
-    downloadXlsx(`Beas trade book ${new Date().toISOString().slice(0, 10)}.xlsx`, 'Trade book', header, data, [12, 24, 12, 10, 14, 10, 14, 20, 16, 16, 14, 16, 14, 16, 8, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 28, 10])
+    downloadXlsx(`Beas all trades ${new Date().toISOString().slice(0, 10)}.xlsx`, 'All trades', header, data, [12, 24, 12, 10, 14, 10, 14, 20, 16, 16, 14, 16, 14, 16, 8, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 28, 10])
   );
 }

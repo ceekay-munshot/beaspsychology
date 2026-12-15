@@ -1,22 +1,23 @@
 import { Check, X as XIcon, Tag } from 'lucide-react';
 import type { Trade } from '../lib/types';
 import type { MarketKey } from '../lib/palette';
-import { C, VERDICT_COLOR } from '../lib/palette';
+import { C } from '../lib/palette';
+import { kindInk, labelKind, labelName, plainSign, plainTag } from '../lib/words';
 import { dateLabel, money, type Ccy } from '../lib/format';
 
-/** Trades as compact cards: date, stock, amount, ✓ signs met, ✗ signs missed, tags. Used in drawers. */
+/** Trades as compact cards: date, stock, amount, ✓ signs that said go, ✗ signs that said wait, tags. Used in drawers. */
 export function TradeList({ trades, market, ccy, max = 200, onOpen }: { trades: Trade[]; market: MarketKey; ccy: Ccy; max?: number; onOpen?: (t: Trade) => void }) {
   const list = [...trades].sort((a, b) => b.trade_date.localeCompare(a.trade_date)).slice(0, max);
   return (
     <ul className="space-y-2">
       {list.map((t) => {
         const lab = t.label[market];
-        const color = VERDICT_COLOR[lab.text as keyof typeof VERDICT_COLOR] ?? C.na;
+        const color = kindInk(labelKind(lab));
         return (
           <li
             key={t.id}
             onClick={onOpen ? () => onOpen(t) : undefined}
-            title={onOpen ? 'Open in the Trade Book' : undefined}
+            title={onOpen ? 'Open in the All trades list' : undefined}
             className={`rounded-xl border border-black/[0.06] bg-white px-3 py-2 shadow-sm ${onOpen ? 'cursor-pointer transition hover:border-brand/40 hover:shadow' : ''}`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -30,25 +31,25 @@ export function TradeList({ trades, market, ccy, max = 200, onOpen }: { trades: 
               <span className="tnum">
                 {t.side === 'Buy' ? 'Bought' : 'Sold'} {dateLabel(t.trade_date)}
               </span>
-              <span className="rounded-full px-2 py-0.5 font-semibold" style={{ background: `${color}22`, color: color === VERDICT_COLOR['Bought before listing (IPO)'] ? C.slate : color }}>
-                {lab.text}
+              <span className="rounded-full px-2 py-0.5 font-semibold" style={{ background: `${color}22`, color: labelKind(lab) === 'ipo' || labelKind(lab) === 'na' ? C.slate : color }}>
+                {labelName(lab, t.side)}
               </span>
             </div>
             {(lab.met.length > 0 || lab.missed.length > 0 || t.tags.length > 0) && (
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {t.tags.map((g) => (
                   <span key={g.text} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label font-semibold" style={{ background: `${C.pink}1A`, color: '#BE185D' }}>
-                    <Tag size={11} /> {g.text}
+                    <Tag size={11} /> {plainTag(g.kind, g.text)}
                   </span>
                 ))}
                 {lab.met.map((s) => (
                   <span key={s} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label" style={{ background: `${C.smart}14`, color: '#15803D' }}>
-                    <Check size={11} strokeWidth={3} /> {s}
+                    <Check size={11} strokeWidth={3} /> {plainSign(s)}
                   </span>
                 ))}
                 {lab.missed.map((s) => (
                   <span key={s} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label" style={{ background: `${C.risky}12`, color: '#B91C1C' }}>
-                    <XIcon size={11} strokeWidth={3} /> {s}
+                    <XIcon size={11} strokeWidth={3} /> {plainSign(s)}
                   </span>
                 ))}
               </div>

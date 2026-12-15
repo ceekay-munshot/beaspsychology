@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T06:44:09.303Z",
+  "generated_at": "2026-12-15T07:32:47.918Z",
   "source_file": "Report_Purchases_and_Sales_Till_29102026.xlsx",
   "fund": "Dovetail Global Fund PCC - Beas Capital",
   "report_updated_through": "10/30/2026 18:15:51",
@@ -1119,5 +1119,5 @@
   "warnings": [
     "360ONE: Yahoo lists only a 2:1 split here, but even after that the 8 earlier trades sat at 2× Yahoo's price — most likely a bonus and a split on the same day; used a total factor of 4 on 2023-03-02"
   ],
-  "build_seconds": 6
+  "build_seconds": 8
 }
