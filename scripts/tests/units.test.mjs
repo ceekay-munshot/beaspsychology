@@ -37,14 +37,29 @@ test('split calibration folds a missing clean factor into the split', () => {
   assert.equal(notes.length, 1);
 });
 
-test('valuation check: too new, losses, above/below', () => {
+test('valuation check: too new, short history, losses, above/below', () => {
   const weekly = [];
   for (let d = Date.parse('2018-01-05'); d <= Date.parse('2024-06-28'); d += 7 * 86400000) weekly.push([new Date(d).toISOString().slice(0, 10), 20]);
   weekly[weekly.length - 1][1] = 30;
+  // full period: no short-history mark
   const r = valuationCheck(weekly, '2024-06-28', 3);
   assert.equal(r.value, true);
   assert.ok(r.avg > 20 && r.avg < 21);
-  assert.equal(valuationCheck(weekly, '2020-06-01', 3).reason, 'Too new to judge');
+  assert.equal(r.short_months, undefined);
+  // under 52 weeks of history: still skipped, with the plain note
+  assert.equal(valuationCheck(weekly, '2018-12-01', 3).reason, 'Company too new: less than 1 year of history');
+  // 52 weeks or more but under 3 years: compared with what exists, marked as short history
+  const s = valuationCheck(weekly, '2020-06-01', 3);
+  assert.equal(s.value, false);
+  assert.equal(s.avg, 20);
+  assert.equal(s.short_months, 29);
+  // the 5-year check uses up to 5 years, and is short when there are fewer
+  assert.equal(valuationCheck(weekly, '2022-06-01', 5).short_months, 53);
+  assert.equal(valuationCheck(weekly, '2024-06-28', 5).short_months, undefined);
+  // the 52-week line: 364 days after the first reading is enough, 363 is not
+  assert.notEqual(valuationCheck(weekly, '2019-01-04', 3).value, null);
+  assert.equal(valuationCheck(weekly, '2019-01-03', 3).value, null);
+  // losses rule unchanged
   assert.match(valuationCheck(weekly, '2024-09-30', 3).reason, /losses/);
   assert.equal(valuationCheck([], '2024-01-01', 3).value, null);
 });

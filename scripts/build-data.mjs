@@ -9,13 +9,13 @@ import { buildDecisions } from './lib/decisions.mjs';
 import { updateMaster, companiesFromMaster } from './lib/master.mjs';
 import { loadCompanySeries, loadIndex, calibrateSplits } from './lib/prices.mjs';
 import { screenerValuation } from './lib/screener.mjs';
-import { computeChecks, adjustFills, trafficLight, PRELISTING_TEXT } from './lib/checks.mjs';
+import { computeChecks, adjustFills, trafficLight, PRELISTING_TEXT, MIN_HISTORY_DAYS } from './lib/checks.mjs';
 import { buildFlows, flagFlows } from './lib/flows.mjs';
 import { marketBaseRates, companyBaseRates, meanOfCompanies } from './lib/baserates.mjs';
 import { tagThemes, buildThemes } from './lib/themes.mjs';
 import { MARKETS, VIX_SYMBOL, OUTPUT_START, HORIZONS, TRADE_TAGS } from './lib/config.mjs';
 import { meanBetween } from './lib/series.mjs';
-import { OUT_DIR, writeJson, round, log, warn, getWarnings, BuildError, addYears } from './lib/util.mjs';
+import { OUT_DIR, writeJson, round, log, warn, getWarnings, BuildError, addYears, daysBetween } from './lib/util.mjs';
 
 const FORCE_THEMES = process.argv.includes('--force-themes') || /^(true|1|yes)$/i.test(process.env.FORCE_THEMES ?? '');
 
@@ -202,18 +202,13 @@ async function main() {
     if (s) {
       const startAt = s.dates.findIndex((d) => d >= OUTPUT_START);
       const st = startAt < 0 ? 0 : startAt;
-      // weekly [date, value, avg over 3 yrs, avg over 5 yrs]; an average is null while history is too short
+      // weekly [date, value, avg over up to 3 yrs, avg over up to 5 yrs]; same rule as the checks:
+      // an average needs at least 52 weeks of positive history, then uses whatever exists up to the period
       const weeklyVal = (pts) => {
         if (!pts?.length) return [];
         const first = pts[0][0];
-        return pts
-          .filter(([d]) => d >= addYears(OUTPUT_START, -1))
-          .map(([d, val]) => [
-            d,
-            round(val, 2),
-            first <= addYears(d, -3) ? round(meanBetween(pts, addYears(d, -3), d), 2) : null,
-            first <= addYears(d, -5) ? round(meanBetween(pts, addYears(d, -5), d), 2) : null,
-          ]);
+        const avgFor = (d, yrs) => (daysBetween(first, d) >= MIN_HISTORY_DAYS ? round(meanBetween(pts, addYears(d, -yrs), d), 2) : null);
+        return pts.filter(([d]) => d >= addYears(OUTPUT_START, -1)).map(([d, val]) => [d, round(val, 2), avgFor(d, 3), avgFor(d, 5)]);
       };
       writeJson(path.join(OUT_DIR, 'stocks', `${c.symbol}.json`), {
         symbol: c.symbol,

@@ -23,20 +23,20 @@ const EXPECTED = {
     ['Bought after the market had fallen in the last 3 months', '50.3', '38.1', 'better'],
     ['Bought when the price was below its 100-day average', '60.1', '48.4', 'better'],
     ['Bought when the price was below its 200-day average', '52.9', '46.1', 'better'],
-    ['Bought when the stock was cheap vs its last 3 years (P/E)', '50.9', '54.1', 'same'],
-    ['Bought when the stock was cheap vs its last 3 years (P/B)', '54.9', '57.5', 'same'],
-    ['Bought when the stock was cheap vs its last 5 years (P/E)', '51.6', '52.1', 'same'],
-    ['Bought when the stock was cheap vs its last 5 years (P/B)', '57.5', '54.5', 'same'],
+    ['Bought when the stock was cheap vs its last 3 years (P/E)', '56.3', '58.5', 'same'],
+    ['Bought when the stock was cheap vs its last 3 years (P/B)', '57.5', '55.3', 'same'],
+    ['Bought when the stock was cheap vs its last 5 years (P/E)', '56.3', '57.2', 'same'],
+    ['Bought when the stock was cheap vs its last 5 years (P/B)', '58.7', '55.2', 'same'],
   ],
   Sell: [
     ['Sold when the market was calm (VIX below 15)', '82.0', '62.3', 'better'],
     ['Sold after the market had gone up in the last 3 months', '52.8', '61.9', 'worse'],
     ['Sold when the price was above its 100-day average', '47.2', '51.6', 'same'],
     ['Sold when the price was above its 200-day average', '56.8', '53.9', 'same'],
-    ['Sold when the stock was expensive vs its last 3 years (P/E)', '75.8', '45.9', 'better'],
-    ['Sold when the stock was expensive vs its last 3 years (P/B)', '53.9', '42.5', 'better'],
-    ['Sold when the stock was expensive vs its last 5 years (P/E)', '78.0', '47.9', 'better'],
-    ['Sold when the stock was expensive vs its last 5 years (P/B)', '49.3', '45.5', 'same'],
+    ['Sold when the stock was expensive vs its last 3 years (P/E)', '67.1', '41.5', 'better'],
+    ['Sold when the stock was expensive vs its last 3 years (P/B)', '56.8', '44.7', 'better'],
+    ['Sold when the stock was expensive vs its last 5 years (P/E)', '67.1', '42.8', 'better'],
+    ['Sold when the stock was expensive vs its last 5 years (P/B)', '53.4', '44.8', 'better'],
   ],
 };
 
@@ -61,8 +61,14 @@ test('Buying and selling habits: the agreed values, and table rows = chart bars'
   assert.equal(below.share.yesCount, 217);
   assert.equal(below.share.totalCount, 361);
   // skipped-trade note
-  const sk = habitSkips(trades, 'smallcap250', 'Buy');
-  assert.ok(sk.tooNew > 0 && sk.tooNew <= 369, 'some buys skipped as too new');
+  // P/E and P/B: compared with whatever history exists once there are 52 weeks of it; under that, skipped
+  assert.deepEqual(habitSkips(trades, 'smallcap250', 'Buy'), { tooNew: 27, losses: 25 });
+  assert.deepEqual(habitSkips(trades, 'smallcap250', 'Sell'), { tooNew: 1, losses: 15 });
+  assert.ok(trades.some((t) => t.checks.pe_vs_3y?.short_months != null), 'short-history checks are marked');
+  for (const t of trades) for (const k of ['pe_vs_3y', 'pe_vs_5y', 'pb_vs_3y', 'pb_vs_5y']) {
+    const c = t.checks[k];
+    if (c?.value == null && c?.reason && /too new/i.test(c.reason)) assert.equal(c.reason, 'Company too new: less than 1 year of history');
+  }
 });
 
 test('Timing score: table rows = chart segments', () => {
@@ -76,7 +82,7 @@ test('Timing score: table rows = chart segments', () => {
     close(sum(table.map((r) => r.buyPct)), 100, 'buy shares add to 100%');
   }
   const t = Object.fromEntries(lightsTableRows(lightsModel(trades, 'smallcap250', count)).map((r) => [r.kind, r]));
-  assert.deepEqual([t.good.buyCount, t.mixed.buyCount, t.bad.buyCount, t.na.buyCount, t.ipo.buyCount], [167, 59, 135, 7, 1]);
+  assert.deepEqual([t.good.buyCount, t.mixed.buyCount, t.bad.buyCount, t.na.buyCount, t.ipo.buyCount], [175, 50, 136, 7, 1]);
   assert.deepEqual([t.good.sellCount, t.mixed.sellCount, t.bad.sellCount], [40, 28, 21]);
 });
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T07:59:14.596Z",
+  "generated_at": "2026-12-15T16:34:35.417Z",
   "source_file": "Report_Purchases_and_Sales_Till_29102026.xlsx",
   "fund": "Dovetail Global Fund PCC - Beas Capital",
   "report_updated_through": "10/30/2026 18:15:51",
@@ -96,7 +96,7 @@
       "buys": 10,
       "sells": 9,
       "first_trade": "2022-03-14",
-      "checks_answered_pct": 73.7,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.5,
       "screener_url": "/company/360ONE/consolidated/"
@@ -120,7 +120,7 @@
       "buys": 12,
       "sells": 2,
       "first_trade": "2022-01-06",
-      "checks_answered_pct": 61.9,
+      "checks_answered_pct": 85.7,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.3,
       "screener_url": "/company/ARVINDFASN/consolidated/"
@@ -172,7 +172,7 @@
       "buys": 13,
       "sells": 1,
       "first_trade": "2024-10-29",
-      "checks_answered_pct": 59.5,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.5,
       "screener_url": "/company/CMSINFO/consolidated/"
@@ -220,7 +220,7 @@
       "buys": 18,
       "sells": 0,
       "first_trade": "2022-01-06",
-      "checks_answered_pct": 52.8,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.6,
       "screener_url": "/company/CSBBANK/"
@@ -323,7 +323,7 @@
       "buys": 15,
       "sells": 2,
       "first_trade": "2022-01-17",
-      "checks_answered_pct": 97.1,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.5,
       "screener_url": "/company/ENDURANCE/consolidated/"
@@ -347,7 +347,7 @@
       "buys": 9,
       "sells": 0,
       "first_trade": "2024-04-19",
-      "checks_answered_pct": 13,
+      "checks_answered_pct": 35.2,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.4,
       "screener_url": "/company/ENTERO/consolidated/"
@@ -371,7 +371,7 @@
       "buys": 13,
       "sells": 0,
       "first_trade": "2023-12-26",
-      "checks_answered_pct": 42.3,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.7,
       "screener_url": "/company/EUREKAFORB/"
@@ -419,7 +419,7 @@
       "buys": 11,
       "sells": 0,
       "first_trade": "2022-01-06",
-      "checks_answered_pct": 87.9,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.2,
       "screener_url": "/company/HDFCLIFE/consolidated/"
@@ -520,7 +520,7 @@
       "buys": 16,
       "sells": 2,
       "first_trade": "2022-01-06",
-      "checks_answered_pct": 45.4,
+      "checks_answered_pct": 86.1,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.4,
       "screener_url": "/company/KIMS/consolidated/"
@@ -544,7 +544,7 @@
       "buys": 15,
       "sells": 2,
       "first_trade": "2023-07-17",
-      "checks_answered_pct": 34.3,
+      "checks_answered_pct": 67.6,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.5,
       "screener_url": "/company/LANDMARK/consolidated/"
@@ -568,7 +568,7 @@
       "buys": 7,
       "sells": 0,
       "first_trade": "2025-03-19",
-      "checks_answered_pct": 40.5,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.1,
       "screener_url": "/company/MANKIND/consolidated/"
@@ -669,7 +669,7 @@
       "buys": 9,
       "sells": 2,
       "first_trade": "2024-01-16",
-      "checks_answered_pct": 93.9,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.1,
       "screener_url": "/company/POLYCAB/consolidated/"
@@ -793,7 +793,7 @@
       "buys": 7,
       "sells": 0,
       "first_trade": "2026-09-01",
-      "checks_answered_pct": 83.3,
+      "checks_answered_pct": 100,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.2,
       "screener_url": "/company/RELIGARE/consolidated/"
@@ -843,7 +843,7 @@
       "buys": 12,
       "sells": 1,
       "first_trade": "2025-04-29",
-      "checks_answered_pct": 33.3,
+      "checks_answered_pct": 87.2,
       "prelisting_trades": 0,
       "median_price_gap_pct": 0.4,
       "screener_url": "/company/SAMHI/consolidated/"
@@ -867,7 +867,7 @@
       "buys": 5,
       "sells": 8,
       "first_trade": "2023-06-22",
-      "checks_answered_pct": 29.5,
+      "checks_answered_pct": 85.9,
       "prelisting_trades": 1,
       "median_price_gap_pct": 0.4,
       "screener_url": "/company/SBFC/"
@@ -1097,7 +1097,7 @@
   "trial": {
     "buys_above_100d": 39.9,
     "sells_above_200d": 56.8,
-    "sells_pe_above_3y": 75.8,
+    "sells_pe_above_3y": 67.1,
     "buys_vix_above_15": 54.1,
     "sells_vix_above_15": 18,
     "normal_day_vix_above_15": 37.7,
@@ -1119,5 +1119,5 @@
   "warnings": [
     "360ONE: Yahoo lists only a 2:1 split here, but even after that the 8 earlier trades sat at 2× Yahoo's price — most likely a bonus and a split on the same day; used a total factor of 4 on 2023-03-02"
   ],
-  "build_seconds": 8
+  "build_seconds": 10
 }
