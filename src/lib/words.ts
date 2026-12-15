@@ -60,6 +60,7 @@ export function plainReason(reason: string | undefined | null): string {
   if (!reason) return 'No data for this check';
   if (/before the stock was listed/i.test(reason)) return 'Bought before the stock was listed';
   if (/losses|losing/i.test(reason)) return 'Company was losing money, so this can’t be compared';
+  if (/less than 1 year/i.test(reason)) return 'Company too new: less than 1 year of history';
   if (/too new/i.test(reason)) return 'Company too new to compare';
   return 'No data for this check';
 }
@@ -88,3 +89,6 @@ export function vsMarketMid(x: number | null | undefined, dp = 0): string {
   const s = vsMarketShort(x, dp);
   return s === '—' ? s : s === 'Same' ? 'Same as the market' : `${s} than the market`;
 }
+
+/** "short history (18 months)" when a P/E or P/B check used less than its full 3 or 5 years */
+export const shortHistory = (months: number | null | undefined) => (months == null ? '' : `short history (${months} months)`);

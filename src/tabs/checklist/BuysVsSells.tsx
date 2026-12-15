@@ -193,6 +193,10 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
     const tag = /\((P\/[EB])\)$/.exec(habits[i].label)?.[1];
     const verdict = r.verdict ? ` That's ${VERDICT_WORDS[r.verdict].toLowerCase()}.` : '';
     const skipped = r.share.tooNew + r.share.noData;
+    // P/E and P/B habits: how many of these trades were compared with a short history (under 3 or 5 years)
+    const ck = key.replace(/^(cheap|pricey)_/, '') as 'pe_vs_3y' | 'pe_vs_5y' | 'pb_vs_3y' | 'pb_vs_5y';
+    const short = /^(cheap|pricey)_/.test(key) ? trades.filter((t) => t.side === side && t.checks[ck]?.value != null && t.checks[ck]?.short_months != null).length : 0;
+    const extra = short ? [skipped ? `${skipped} skipped` : '', `${short} on short history`].filter(Boolean).join(' · ') : skipped ? `${skipped} skipped: company too new or losing money` : '';
     return {
       title: habits[i].label.replace(/ \((VIX|P\/[EB])[^)]*\)$/, ''),
       color: r.verdict ? VERDICT_BAR[r.verdict] : C.na,
@@ -202,13 +206,13 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
       rows: [
         { label: 'We did it', value: pct1(r.did), color: side === 'Buy' ? C.buy : C.sell },
         { label: RANDOM_DAY, value: pct1(r.random), color: C.ink },
-        ...(skipped ? [{ label: `${skipped} skipped: company too new or losing money`, muted: true }] : []),
+        ...(extra ? [{ label: extra, muted: true }] : []),
       ],
       note: tag ? EXPLAIN[tag] : /VIX/.test(habits[i].label) ? 'VIX = India’s market fear gauge; above 15 means nervous' : undefined,
     };
   };
   const skipLine = [
-    skips.tooNew ? `Some trades were skipped because the company was too new to compare (${skips.tooNew} ${word}).` : '',
+    skips.tooNew ? `Some trades were skipped because the company was too new: less than 1 year of history (${skips.tooNew} ${word}).` : '',
     skips.losses ? `A few were skipped because the company was losing money (${skips.losses} ${word}).` : '',
   ]
     .filter(Boolean)

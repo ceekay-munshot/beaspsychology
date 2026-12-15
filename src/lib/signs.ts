@@ -2,7 +2,7 @@
 import type { Check, Trade } from './types';
 import type { MarketKey } from './palette';
 import { inr } from './format';
-import { plainReason } from './words';
+import { plainReason, shortHistory } from './words';
 
 export interface Sign {
   key: 'p100' | 'p200' | 'pe' | 'pb' | 'vix' | 'mkt';
@@ -26,7 +26,8 @@ function valSign(c3: Check | undefined, c5: Check | undefined, isBuy: boolean, n
   const yrs = c === c3 ? '3-year' : '5-year';
   if (!c) return { good: null, detail: plainReason(c3?.reason ?? c5?.reason) };
   const above = c.value as boolean;
-  return { good: isBuy ? !above : above, detail: `${name} ${c.now?.toFixed(1)} vs its ${yrs} average ${c.avg?.toFixed(1)}: ${above ? 'expensive vs its own past' : 'cheap vs its own past'}` };
+  const short = c.short_months != null ? ` · ${shortHistory(c.short_months)}` : '';
+  return { good: isBuy ? !above : above, detail: `${name} ${c.now?.toFixed(1)} vs its ${c.short_months != null ? '' : `${yrs} `}average ${c.avg?.toFixed(1)}: ${above ? 'expensive vs its own past' : 'cheap vs its own past'}${short}` };
 }
 
 export function signsOf(t: Trade, m: MarketKey): Sign[] {

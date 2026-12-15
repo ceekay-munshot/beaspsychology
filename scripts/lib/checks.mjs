@@ -9,7 +9,7 @@ export const REASONS = {
   noPrice: 'No price history for this stock',
   tooNew100: 'Too new to judge (under 100 days of prices)',
   tooNew200: 'Too new to judge (under 200 days of prices)',
-  tooNewVal: 'Too new to judge',
+  tooNewVal: 'Company too new: less than 1 year of history',
   noVal: 'No price tag history for this company',
   loss: 'Price tag not meaningful (company was making losses)',
   noIndex: 'No index data for this date',
@@ -17,20 +17,34 @@ export const REASONS = {
   future: 'Not enough time has passed yet',
 };
 
-/** One valuation check: value on D vs mean over (D − years, D]. */
+/** At least this much positive history (52 weeks) before the trade date, or the check is skipped. */
+export const MIN_HISTORY_DAYS = 364;
+/** History that starts within this many days of the window start counts as the full period. */
+const FULL_PERIOD_SLACK_DAYS = 120;
+
+/**
+ * One valuation check: value on D vs the mean of the positive weekly values in (D − years, D].
+ * - Less than 52 weeks of positive history before D → skipped ("company too new").
+ * - At least 52 weeks → compared with whatever history exists, up to `years`; when that is shorter than
+ *   the full period the result carries `short_months` (months of history used).
+ * - Losses: skipped when the latest positive value is not recent (the company was making losses on D).
+ * The same function feeds the "random day" numbers, so both sides of the comparison follow one rule.
+ */
 export function valuationCheck(points, D, years) {
   if (!points || !points.length) return { value: null, reason: REASONS.noVal };
-  const start = addYears(D, -years);
   const first = points[0][0];
-  if (first > addDays(start, 120)) return { value: null, reason: REASONS.tooNewVal, history_from: first };
+  if (first > D || daysBetween(first, D) < MIN_HISTORY_DAYS) return { value: null, reason: REASONS.tooNewVal, history_from: first };
   const k = weeklyAt(points, D);
   if (k < 0) return { value: null, reason: REASONS.tooNewVal };
   // weekly data: the latest positive value must be recent, else the company had losses on D
   if (daysBetween(points[k][0], D) > 21) return { value: null, reason: REASONS.loss };
+  const start = addYears(D, -years);
   const now = points[k][1];
   const avg = meanBetween(points, start, D);
   if (avg == null) return { value: null, reason: REASONS.tooNewVal };
-  return { value: now > avg, now: round(now, 2), avg: round(avg, 2) };
+  const out = { value: now > avg, now: round(now, 2), avg: round(avg, 2) };
+  if (first > addDays(start, FULL_PERIOD_SLACK_DAYS)) out.short_months = Math.round(daysBetween(first, D) / 30.44);
+  return out;
 }
 
 function techCheck(series, i, n) {

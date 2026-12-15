@@ -4,7 +4,7 @@ import type { AppData, StockFile, Trade } from '../../lib/types';
 import { useFilteredTrades } from '../../lib/state';
 import { loadFile } from '../../lib/data';
 import { C, X } from '../../lib/palette';
-import { KIND_COLOR, KINDS, kindName, labelKind, labelName, plainTag, vsMarketMid, vsMarketShort } from '../../lib/words';
+import { KIND_COLOR, KINDS, kindName, labelKind, labelName, plainTag, shortHistory, vsMarketMid, vsMarketShort } from '../../lib/words';
 import { dateLabel, money, num, pct0, inr } from '../../lib/format';
 import { yearWindow } from '../../lib/metrics';
 import { Card, CardHeader } from '../../components/ui/Card';
@@ -20,6 +20,7 @@ import type { TipRow } from '../../components/charts/ChartBase';
 type Metric = 'pe' | 'pb';
 type Span = '3y' | '5y';
 const SS_KEY = 'beas-tp-stock';
+const addDaysIso = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
 
 export default function StockByStock({ data }: { data: AppData }) {
   const { trades, filters, amountOf } = useFilteredTrades(data.trades);
@@ -335,6 +336,10 @@ function StockChart({ file, trades, market, metric, span, year, ccy, name }: { f
         let k = -1;
         for (let j = 0; j < val.length && val[j][0] <= date; j++) k = j;
         const tagRow: TipRow | null = k >= 0 ? { label: metricName, value: `${val[k][1].toFixed(1)} (usual ${val[k][ai] == null ? '—' : (val[k][ai] as number).toFixed(1)})` } : null;
+        // the usual level used less than the full 3 or 5 years → say so
+        const histFrom = file.valuation?.history_from?.[metric] ?? null;
+        const shortM = histFrom && k >= 0 && val[k][ai] != null && histFrom > addDaysIso(date, -(span === '3y' ? 3 : 5) * 365 + 120) ? Math.round((Date.parse(date) - Date.parse(histFrom)) / (30.44 * 86400000)) : null;
+        const shortNote = shortM != null ? `Usual level: ${shortHistory(shortM)}` : undefined;
         const ts = byDate.get(date) ?? [];
         if (ts.length) {
           const t = ts[0];
@@ -351,6 +356,7 @@ function StockChart({ file, trades, market, metric, span, year, ccy, name }: { f
               ...(vs?.value != null && vs.close && vs.avg ? [{ label: 'Price vs 100-day average', value: `${vs.value ? 'Above' : 'Below'} by ${Math.abs((vs.close / vs.avg - 1) * 100).toFixed(0)}%`, color: C.midcap150 }] : []),
               ...(tagRow ? [tagRow] : []),
             ],
+            note: shortNote,
           };
         }
         if (i < 0) return null;
@@ -365,6 +371,7 @@ function StockChart({ file, trades, market, metric, span, year, ccy, name }: { f
             { label: '200-day average', value: inr(d.avg200[i]), color: C.violet },
             ...(tagRow ? [tagRow] : []),
           ],
+          note: shortNote,
         };
       }),
       xAxis: [
@@ -472,7 +479,12 @@ function StockTradesTable({ trades, market, ccy }: { trades: Trade[]; market: 's
           cell: (t) => {
             const c = t.checks.pe_vs_3y?.value != null ? t.checks.pe_vs_3y : t.checks.pe_vs_5y;
             if (!c || c.value == null) return <TChip tone="na">Too new</TChip>;
-            return <TChip tone={toneFor(t.side === 'Buy' ? !c.value : c.value)}>{c.value ? 'Expensive' : 'Cheap'}</TChip>;
+            return (
+              <span className="inline-flex flex-col items-start gap-0.5">
+                <TChip tone={toneFor(t.side === 'Buy' ? !c.value : c.value)}>{c.value ? 'Expensive' : 'Cheap'}</TChip>
+                {c.short_months != null && <span className="whitespace-nowrap text-label text-grey">{shortHistory(c.short_months)}</span>}
+              </span>
+            );
           },
         },
         {

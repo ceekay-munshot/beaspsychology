@@ -12,6 +12,8 @@ export interface Check {
   avg?: number;
   now?: number;
   history_from?: string;
+  /** set when the P/E or P/B average used less than the full 3 or 5 years: months of history used */
+  short_months?: number;
 }
 
 export interface MarketCheck {
