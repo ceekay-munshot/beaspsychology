@@ -1,136 +1,173 @@
-// The client's notebook checks, as rows for the Buys vs Sells butterfly.
-import type { BaseRates, Trade } from './types';
+// The client's notebook checks, phrased as GOOD habits for each side, so a higher share is always better.
+// A buy is well placed when the market is nervous, after a fall, below its averages, and when the stock is
+// cheap vs its own past; a sell is well placed in the opposite case (the same flip the label scoring uses).
+import type { BaseRates, Check, Trade } from './types';
 import type { MarketKey } from './palette';
 
-export type Group = 'Price trend' | 'Price tag' | 'Market mood';
+export type Side = 'Buy' | 'Sell';
 
-export interface CheckRow {
+export interface Habit {
   key: string;
-  group: Group;
+  side: Side;
+  /** the row name, e.g. "Bought when the market was nervous (VIX above 15)" */
   label: string;
-  /** condition for plain sentences: "…when the stock was pricey" */
-  cond: string;
-  /** shortest form, for the ≤10-word answer banner */
+  /** shortest form, for the answer banner: "…came when {short}" */
   short: string;
-  /** plain clause for hover sentences: "…were made when {say}" */
-  say: string;
+  /** "What it means" words (each at most 6) when we did it more / less often than on a random day */
+  good: string;
+  bad: string;
+  /** true = this trade followed the good habit, false = it did not, null = couldn't be compared */
   pred: (t: Trade, m: MarketKey) => boolean | null;
   reason: (t: Trade, m: MarketKey) => string | undefined;
-  normal: (br: BaseRates, m: MarketKey) => number | null;
+  /** % of all trading days when the habit's condition held */
+  random: (br: BaseRates, m: MarketKey) => number | null;
 }
 
-const v = (c: { value: boolean | null } | undefined) => (c ? c.value : null);
+const v = (c: Check | undefined) => (c ? c.value : null);
+const flip = (x: boolean | null | undefined) => (x == null ? null : !x);
+const inv = (p: number | null | undefined) => (p == null ? null : 100 - p);
+const mkt = (t: Trade, m: MarketKey) => t.checks.markets?.[m]?.up_3m ?? null;
+const mktReason = (t: Trade, m: MarketKey) => t.checks.markets?.[m]?.reason ?? t.checks.reason;
 
-export const CHECK_ROWS: CheckRow[] = [
+type ValKey = 'pe_vs_3y' | 'pb_vs_3y' | 'pe_vs_5y' | 'pb_vs_5y';
+const VALUE_ROWS: { key: ValKey; years: number; tag: string }[] = [
+  { key: 'pe_vs_3y', years: 3, tag: 'P/E' },
+  { key: 'pb_vs_3y', years: 3, tag: 'P/B' },
+  { key: 'pe_vs_5y', years: 5, tag: 'P/E' },
+  { key: 'pb_vs_5y', years: 5, tag: 'P/B' },
+];
+
+export const BUY_HABITS: Habit[] = [
+  {
+    key: 'nervous',
+    side: 'Buy',
+    label: 'Bought when the market was nervous (VIX above 15)',
+    short: 'the market was nervous',
+    good: 'Often bought when others were scared',
+    bad: 'Tended to buy in calm markets',
+    pred: (t) => v(t.checks.vix_above_15),
+    reason: (t) => t.checks.vix_above_15?.reason,
+    random: (b) => b.vix_above_15.pct,
+  },
+  {
+    key: 'after_fall',
+    side: 'Buy',
+    label: 'Bought after the market had fallen in the last 3 months',
+    short: 'the market had fallen',
+    good: 'Often bought after the market fell',
+    bad: 'Tended to buy after market rises',
+    pred: (t, m) => flip(mkt(t, m)),
+    reason: mktReason,
+    random: (b, m) => inv(b.markets[m]?.up_3m.pct),
+  },
+  {
+    key: 'below_100d',
+    side: 'Buy',
+    label: 'Bought when the price was below its 100-day average',
+    short: 'the price had dipped',
+    good: 'Often bought after the price dipped',
+    bad: 'Tended to buy after price jumps',
+    pred: (t) => flip(v(t.checks.above_100d)),
+    reason: (t) => t.checks.above_100d?.reason,
+    random: (b) => inv(b.stock.above_100d.pct),
+  },
+  {
+    key: 'below_200d',
+    side: 'Buy',
+    label: 'Bought when the price was below its 200-day average',
+    short: 'the price had dipped',
+    good: 'Often bought after a long dip',
+    bad: 'Tended to buy after long climbs',
+    pred: (t) => flip(v(t.checks.above_200d)),
+    reason: (t) => t.checks.above_200d?.reason,
+    random: (b) => inv(b.stock.above_200d.pct),
+  },
+  ...VALUE_ROWS.map(
+    (r): Habit => ({
+      key: `cheap_${r.key}`,
+      side: 'Buy',
+      label: `Bought when the stock was cheap vs its last ${r.years} years (${r.tag})`,
+      short: 'the stock was cheap',
+      good: 'Often bought when it was cheap',
+      bad: 'Tended to buy pricey stocks',
+      pred: (t) => flip(v(t.checks[r.key])),
+      reason: (t) => t.checks[r.key]?.reason,
+      random: (b) => inv(b.stock[r.key].pct),
+    })
+  ),
+];
+
+export const SELL_HABITS: Habit[] = [
+  {
+    key: 'calm',
+    side: 'Sell',
+    label: 'Sold when the market was calm (VIX below 15)',
+    short: 'the market was calm',
+    good: 'Often sold when others felt safe',
+    bad: 'Tended to sell in nervous markets',
+    pred: (t) => flip(v(t.checks.vix_above_15)),
+    reason: (t) => t.checks.vix_above_15?.reason,
+    random: (b) => inv(b.vix_above_15.pct),
+  },
+  {
+    key: 'after_rise',
+    side: 'Sell',
+    label: 'Sold after the market had gone up in the last 3 months',
+    short: 'the market had gone up',
+    good: 'Often sold after the market rose',
+    bad: 'Tended to sell after market falls',
+    pred: (t, m) => mkt(t, m),
+    reason: mktReason,
+    random: (b, m) => b.markets[m]?.up_3m.pct ?? null,
+  },
   {
     key: 'above_100d',
-    say: 'the price was above its 100-day average',
-    short: 'the price had run up',
-    group: 'Price trend',
-    label: 'Above 100-day average price',
-    cond: 'the price was above its 100-day average',
+    side: 'Sell',
+    label: 'Sold when the price was above its 100-day average',
+    short: 'the price had jumped',
+    good: 'Often sold after the price jumped',
+    bad: 'Tended to sell after price dips',
     pred: (t) => v(t.checks.above_100d),
     reason: (t) => t.checks.above_100d?.reason,
-    normal: (b) => b.stock.above_100d.pct,
+    random: (b) => b.stock.above_100d.pct,
   },
   {
     key: 'above_200d',
-    say: 'the price was above its 200-day average',
-    short: 'the price had run up',
-    group: 'Price trend',
-    label: 'Above 200-day average price',
-    cond: 'the price was above its 200-day average',
+    side: 'Sell',
+    label: 'Sold when the price was above its 200-day average',
+    short: 'the price had jumped',
+    good: 'Often sold after a long climb',
+    bad: 'Tended to sell after long dips',
     pred: (t) => v(t.checks.above_200d),
     reason: (t) => t.checks.above_200d?.reason,
-    normal: (b) => b.stock.above_200d.pct,
+    random: (b) => b.stock.above_200d.pct,
   },
-  {
-    key: 'pe_vs_3y',
-    say: 'the price tag (P/E) was above its 3-year average',
-    short: 'the stock was pricey',
-    group: 'Price tag',
-    label: 'Price tag (P/E) above 3-yr average',
-    cond: 'the stock was pricey',
-    pred: (t) => v(t.checks.pe_vs_3y),
-    reason: (t) => t.checks.pe_vs_3y?.reason,
-    normal: (b) => b.stock.pe_vs_3y.pct,
-  },
-  {
-    key: 'pb_vs_3y',
-    say: 'price-to-book (P/B) was above its 3-year average',
-    short: 'the stock was pricey',
-    group: 'Price tag',
-    label: 'Price-to-book (P/B) above 3-yr average',
-    cond: 'the stock was pricey on book value',
-    pred: (t) => v(t.checks.pb_vs_3y),
-    reason: (t) => t.checks.pb_vs_3y?.reason,
-    normal: (b) => b.stock.pb_vs_3y.pct,
-  },
-  {
-    key: 'pe_vs_5y',
-    say: 'the price tag (P/E) was above its 5-year average',
-    short: 'the stock was pricey',
-    group: 'Price tag',
-    label: 'Price tag (P/E) above 5-yr average',
-    cond: 'the stock was pricey',
-    pred: (t) => v(t.checks.pe_vs_5y),
-    reason: (t) => t.checks.pe_vs_5y?.reason,
-    normal: (b) => b.stock.pe_vs_5y.pct,
-  },
-  {
-    key: 'pb_vs_5y',
-    say: 'price-to-book (P/B) was above its 5-year average',
-    short: 'the stock was pricey',
-    group: 'Price tag',
-    label: 'Price-to-book (P/B) above 5-yr average',
-    cond: 'the stock was pricey on book value',
-    pred: (t) => v(t.checks.pb_vs_5y),
-    reason: (t) => t.checks.pb_vs_5y?.reason,
-    normal: (b) => b.stock.pb_vs_5y.pct,
-  },
-  {
-    key: 'vix_above_15',
-    say: 'the fear meter was above 15',
-    short: 'the market was scared',
-    group: 'Market mood',
-    label: 'Fear meter (VIX) above 15',
-    cond: 'the market was scared',
-    pred: (t) => v(t.checks.vix_above_15),
-    reason: (t) => t.checks.vix_above_15?.reason,
-    normal: (b) => b.vix_above_15.pct,
-  },
-  {
-    key: 'vix_below_15',
-    say: 'the fear meter was below 15',
-    short: 'the market was calm',
-    group: 'Market mood',
-    label: 'Fear meter (VIX) below 15',
-    cond: 'the market was calm',
-    pred: (t) => {
-      const x = v(t.checks.vix_above_15);
-      return x == null ? null : !x;
-    },
-    reason: (t) => t.checks.vix_above_15?.reason,
-    normal: (b) => (b.vix_above_15.pct == null ? null : 100 - b.vix_above_15.pct),
-  },
-  {
-    key: 'market_up_3m',
-    say: 'the market had risen over the 3 months before',
-    short: 'the market had risen',
-    group: 'Market mood',
-    label: 'Market rose in the 3 months before',
-    cond: 'the market had been rising',
-    pred: (t, m) => t.checks.markets?.[m]?.up_3m ?? null,
-    reason: (t, m) => t.checks.markets?.[m]?.reason ?? t.checks.reason,
-    normal: (b, m) => b.markets[m]?.up_3m.pct ?? null,
-  },
+  ...VALUE_ROWS.map(
+    (r): Habit => ({
+      key: `pricey_${r.key}`,
+      side: 'Sell',
+      label: `Sold when the stock was expensive vs its last ${r.years} years (${r.tag})`,
+      short: 'the stock was expensive',
+      good: 'Often sold when it was pricey',
+      bad: 'Tended to sell cheap stocks',
+      pred: (t) => v(t.checks[r.key]),
+      reason: (t) => t.checks[r.key]?.reason,
+      random: (b) => b.stock[r.key].pct,
+    })
+  ),
 ];
 
-/** "Higher than normal = we bought more often when the stock was pricey" */
-export function plainLine(side: 'Buy' | 'Sell', pct: number | null, normal: number | null, cond: string): string {
-  if (pct == null || normal == null) return 'Not enough trades to compare with a normal day';
-  const verb = side === 'Buy' ? 'bought' : 'sold';
-  const d = pct - normal;
-  if (Math.abs(d) < 3) return `About normal = we ${verb} as often as usual when ${cond}`;
-  return d > 0 ? `Higher than normal = we ${verb} more often when ${cond}` : `Lower than normal = we ${verb} less often when ${cond}`;
+export type Verdict = 'better' | 'same' | 'worse';
+/** ✅ Better than chance if we did it ≥5 points more than on a random day; ❌ worse if ≥5 points less. */
+export function verdictOf(did: number | null, random: number | null): Verdict | null {
+  if (did == null || random == null) return null;
+  const d = did - random;
+  return d >= 5 ? 'better' : d <= -5 ? 'worse' : 'same';
+}
+export const VERDICT_WORDS: Record<Verdict, string> = { better: 'Better than chance', same: 'About the same', worse: 'Worse than chance' };
+export const VERDICT_ICON: Record<Verdict, string> = { better: '✅', same: '➖', worse: '❌' };
+
+/** Why a trade couldn't be compared, in plain words. */
+export function skipKind(reason: string | undefined): 'new' | 'loss' {
+  return reason && /losses|losing/i.test(reason) ? 'loss' : 'new';
 }

@@ -1,6 +1,7 @@
 // Month-level aggregation shared by the By Month heatmap and its bar chart.
 import type { MarketFile, Trade } from '../../lib/types';
 import type { MarketKey } from '../../lib/palette';
+import { plainTag } from '../../lib/words';
 
 export interface SideAgg {
   count: number;
@@ -39,7 +40,7 @@ export function aggregate(trades: Trade[], amountOf: (t: Trade) => number): Map<
     else c.sells += 1;
     c.amount += amt;
     a.cos.set(t.company, c);
-    for (const tag of t.tags ?? []) a.notes.push(`${t.name}: ${tag.text}`);
+    for (const tag of t.tags ?? []) a.notes.push(`${t.name}: ${plainTag(tag.kind, tag.text)}`);
   };
   for (const t of trades) {
     add(`${t.year}-${t.month}`, t.year, t.month, t);

@@ -10,20 +10,21 @@ import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
 import { HundredBar, type Segment } from '../../components/ui/HundredBar';
 import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip, focusSeries } from '../../lib/echartsTheme';
-import { DataTable, Num } from '../../components/ui/DataTable';
+import { DataTable, Num, meaningCol, type MeaningValue } from '../../components/ui/DataTable';
+import { BAND } from '../../lib/dataKeys';
+import { BAND_NAME, type BandKey } from '../../lib/words';
 import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 import type { TipContent } from '../../components/charts/ChartBase';
 
-type Band = 'Near bottom' | 'Middle' | 'Near top';
-const BANDS: Band[] = ['Near bottom', 'Middle', 'Near top'];
-const BAND_NAME: Record<Band, string> = { 'Near bottom': 'Near the bottom', Middle: 'Middle', 'Near top': 'Near the top' };
+type Band = BandKey;
+const BANDS: Band[] = [BAND.low, BAND.mid, BAND.high];
 const BAND_SAY: Record<Band, string> = {
-  'Near bottom': 'near the lowest price of the 6 months around them',
-  Middle: 'in the middle of the price range of the 6 months around them',
-  'Near top': 'near the highest price of the 6 months around them',
+  [BAND.low]: 'close to the lowest price of the 6 months around them',
+  [BAND.mid]: 'in between the lowest and highest price of the 6 months around them',
+  [BAND.high]: 'close to the highest price of the 6 months around them',
 };
-const COLOR_BUY: Record<Band, string> = { 'Near bottom': C.smart, Middle: C.mixed, 'Near top': C.risky };
-const COLOR_SELL: Record<Band, string> = { 'Near top': C.smart, Middle: C.mixed, 'Near bottom': C.risky };
+const COLOR_BUY: Record<Band, string> = { [BAND.low]: C.smart, [BAND.mid]: C.mixed, [BAND.high]: C.risky };
+const COLOR_SELL: Record<Band, string> = { [BAND.high]: C.smart, [BAND.mid]: C.mixed, [BAND.low]: C.risky };
 const upFromLow = (t: Trade) => (t.checks.position == null ? '—' : Math.round(t.checks.position) <= 2 ? 'at the lowest' : `${Math.round(t.checks.position)}% up from the lowest`);
 
 export default function BuyTheDip({ data }: { data: AppData }) {
@@ -43,8 +44,8 @@ export default function BuyTheDip({ data }: { data: AppData }) {
     const tot = sumW(list);
     return tot ? (sumW(list.filter((t) => t.checks.position_band === band)) / tot) * 100 : null;
   };
-  const buyBottom = share(buys, 'Near bottom');
-  const sellTop = share(sells, 'Near top');
+  const buyBottom = share(buys, BAND.low);
+  const sellTop = share(sells, BAND.high);
   const biggest = (list: Trade[]) => [...list].sort((a, b) => amountOf(b) - amountOf(a))[0];
 
   const segs = (list: Trade[], side: 'Buy' | 'Sell'): Segment[] => {
@@ -71,7 +72,7 @@ export default function BuyTheDip({ data }: { data: AppData }) {
     return tot ? list.reduce((a, t) => a + (t.checks.position ?? 0) * w(t), 0) / tot : null;
   };
 
-  const banner = buyBottom == null ? 'Not enough trades in this view' : buyBottom < 33 ? `Only ${inTen(buyBottom).replace('Under', 'under')} buys came near the bottom` : `${inTen(buyBottom)} buys came near the bottom`;
+  const banner = buyBottom == null ? 'Not enough trades in this view' : buyBottom < 33 ? `Only ${inTen(buyBottom).replace('Under', 'under')} buys came close to the lowest price` : `${inTen(buyBottom)} buys came close to the lowest price`;
 
   // table rows (same numbers as the bars)
   const rangeRows = (['Buy', 'Sell'] as const).map((side) => {
@@ -86,7 +87,7 @@ export default function BuyTheDip({ data }: { data: AppData }) {
   const bandCol = (b: Band) => ({
     key: b,
     header: BAND_NAME[b],
-    info: b === 'Near bottom' ? 'Within the lowest third of prices in the 3 months before and after' : b === 'Near top' ? 'Within the highest third of prices in the 3 months before and after' : 'In the middle third of that price range',
+    info: b === BAND.low ? 'In the lowest third of prices from 3 months before to 3 months after' : b === BAND.high ? 'In the highest third of prices from 3 months before to 3 months after' : 'In the middle third of that price range',
     align: 'right' as const,
     bar: { value: (r: (typeof rangeRows)[number]) => r[b].pct, max: 100, color: (r: (typeof rangeRows)[number]) => (r.side === 'Buy' ? COLOR_BUY : COLOR_SELL)[b] },
     cell: (r: (typeof rangeRows)[number]) => <Num main={pct1(r[b].pct)} sub={`${r[b].n} trades`} color={(r.side === 'Buy' ? COLOR_BUY : COLOR_SELL)[b] === C.mixed ? '#B45309' : (r.side === 'Buy' ? COLOR_BUY : COLOR_SELL)[b] === C.smart ? '#15803D' : '#B91C1C'} />,
@@ -96,13 +97,13 @@ export default function BuyTheDip({ data }: { data: AppData }) {
     <div>
       <AnswerBanner tab="timing" text={banner} />
       <ChipStrip>
-        <Chip icon={ArrowDownToLine} value={pct0(buyBottom)} label="bought near the bottom" color={C.buy} />
-        <Chip icon={ArrowUpToLine} value={pct0(sellTop)} label="sold near the top" color={C.sell} />
-        <Chip icon={Hourglass} value={num(partial.length)} label="too recent to judge fully" color={C.na} />
+        <Chip icon={ArrowDownToLine} value={pct0(buyBottom)} label="of buys close to the lowest price" color={C.buy} />
+        <Chip icon={ArrowUpToLine} value={pct0(sellTop)} label="of sells close to the highest price" color={C.sell} />
+        <Chip icon={Hourglass} value={num(partial.length)} label="too recent to judge" color={C.na} />
       </ChipStrip>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-4 ${rangeView === 'chart' && yearView === 'chart' ? 'lg:grid-cols-2' : ''}`}>
         <Card className="flex flex-col">
-          <CardHeader icon={Gauge} title="Where in the price range we traded" subtitle="Looking 3 months before and after each trade" accent={C.buy} right={<CardViewToggle value={rangeView} onChange={setRangeView} />} />
+          <CardHeader icon={Gauge} title="Where was the price when we traded?" subtitle="Compared with 3 months before and after each trade" accent={C.buy} right={<CardViewToggle value={rangeView} onChange={setRangeView} />} />
           <ChartOrTable
             view={rangeView}
             minHeight={300}
@@ -119,18 +120,19 @@ export default function BuyTheDip({ data }: { data: AppData }) {
                 rows={rangeRows}
                 rowKey={(r) => r.side}
                 columns={[
-                  { key: 'side', header: 'Side', cell: (r) => <span className="font-bold" style={{ color: r.side === 'Buy' ? C.buy : C.sell }}>{r.side === 'Buy' ? 'Buys' : 'Sells'}</span> },
-                  bandCol('Near bottom'),
-                  bandCol('Middle'),
-                  bandCol('Near top'),
-                  { key: 'recent', header: 'Too recent', info: 'Trades with fewer than 3 months of prices after them', align: 'right', cell: (r) => <span className="tnum text-grey">{r.recent}</span> },
+                  { key: 'side', header: 'Buys or sells', cell: (r) => <span className="font-bold" style={{ color: r.side === 'Buy' ? C.buy : C.sell }}>{r.side === 'Buy' ? 'Buys' : 'Sells'}</span> },
+                  bandCol(BAND.low),
+                  bandCol(BAND.mid),
+                  bandCol(BAND.high),
+                  { key: 'recent', header: 'Too recent', info: 'Trades with less than 3 months of prices after them', align: 'right', cell: (r) => <span className="tnum text-grey">{r.recent}</span> },
+                  meaningCol<(typeof rangeRows)[number]>((r) => rangeMeaning(r.side, r[BAND.low].pct, r[BAND.high].pct)),
                 ]}
               />
             }
           />
         </Card>
         <Card>
-          <CardHeader icon={CalendarRange} title="Year by year" subtitle="Buys near the bottom vs sells near the top" accent={C.violet} right={<CardViewToggle value={yearView} onChange={setYearView} />} />
+          <CardHeader icon={CalendarRange} title="Year by year" subtitle="Buys close to the lowest vs sells close to the highest price" accent={C.violet} right={<CardViewToggle value={yearView} onChange={setYearView} />} />
           <ChartOrTable
             view={yearView}
             minHeight={300}
@@ -141,6 +143,14 @@ export default function BuyTheDip({ data }: { data: AppData }) {
       </div>
     </div>
   );
+}
+
+/** Buys: did we buy low more often than high? Sells: the mirror. */
+function rangeMeaning(side: 'Buy' | 'Sell', low: number | null, high: number | null): MeaningValue | null {
+  if (low == null || high == null) return null;
+  const d = side === 'Buy' ? low - high : high - low;
+  if (side === 'Buy') return d >= 5 ? { v: 'good', text: 'Bought low more than high' } : d <= -5 ? { v: 'bad', text: 'Bought high more than low' } : { v: 'same', text: 'As often low as high' };
+  return d >= 5 ? { v: 'good', text: 'Sold high more than low' } : d <= -5 ? { v: 'bad', text: 'Sold low more than high' } : { v: 'same', text: 'As often high as low' };
 }
 
 /** Average position on a lowest → highest scale, for buys (▼) and sells (▲). */
@@ -183,7 +193,7 @@ function yearStats(buys: Trade[], sells: Trade[], w: (t: Trade) => number) {
   return years.map((y) => {
     const b = buys.filter((t) => t.year === y);
     const s = sells.filter((t) => t.year === y);
-    return { year: y, buys: b, sells: s, buyPct: pct(b, 'Near bottom'), sellPct: pct(s, 'Near top') };
+    return { year: y, buys: b, sells: s, buyPct: pct(b, BAND.low), sellPct: pct(s, BAND.high) };
   });
 }
 
@@ -199,9 +209,10 @@ function YearTable({ buys, sells, w, isCount, ccy }: { buys: Trade[]; sells: Tra
       columns={[
         { key: 'year', header: 'Year', sort: (r) => r.year, cell: (r) => <span className="tnum font-semibold text-ink">{r.year}</span> },
         { key: 'buys', header: 'Buys', align: 'right', sort: (r) => r.buys.length, cell: (r) => <span className="tnum">{amt(r.buys)}</span> },
-        { key: 'bpct', header: '% near the bottom', info: 'Share of that year’s buys made in the lowest third of their price range', align: 'right', sort: (r) => r.buyPct, bar: { value: (r) => r.buyPct, max: 100, color: C.buy }, cell: (r) => <Num main={pct1(r.buyPct)} /> },
+        { key: 'bpct', header: '% close to the lowest price', info: 'Share of that year’s buys made in the lowest third of their price range', align: 'right', sort: (r) => r.buyPct, bar: { value: (r) => r.buyPct, max: 100, color: C.buy }, cell: (r) => <Num main={pct1(r.buyPct)} /> },
         { key: 'sells', header: 'Sells', align: 'right', sort: (r) => r.sells.length, cell: (r) => <span className="tnum">{amt(r.sells)}</span> },
-        { key: 'spct', header: '% near the top', info: 'Share of that year’s sells made in the highest third of their price range', align: 'right', sort: (r) => r.sellPct, bar: { value: (r) => r.sellPct, max: 100, color: C.sell }, cell: (r) => <Num main={pct1(r.sellPct)} /> },
+        { key: 'spct', header: '% close to the highest price', info: 'Share of that year’s sells made in the highest third of their price range', align: 'right', sort: (r) => r.sellPct, bar: { value: (r) => r.sellPct, max: 100, color: C.sell }, cell: (r) => <Num main={pct1(r.sellPct)} /> },
+        meaningCol<ReturnType<typeof yearStats>[number]>((r) => (r.buyPct == null ? null : r.buyPct >= 40 ? { v: 'good', text: 'Often bought close to the low' } : r.buyPct < 25 ? { v: 'bad', text: 'Rarely bought close to the low' } : { v: 'same', text: 'Sometimes bought close to the low' }), 'Based on buys: 40% or more close to the lowest price is good, under 25% is poor'),
       ]}
     />
   );
@@ -212,19 +223,19 @@ function ByYear({ buys, sells, w, amountOf, ccy, isCount }: { buys: Trade[]; sel
     const ys = yearStats(buys, sells, w);
     return {
       grid: { left: 4, right: 8, top: 40, bottom: 4, containLabel: true },
-      legend: { data: ['Buys near the bottom', 'Sells near the top'] },
+      legend: { data: ['Buys close to the lowest', 'Sells close to the highest'] },
       tooltip: htmlTooltip((p) => {
         const q = p as { dataIndex: number; seriesName: string };
         const isBuy = q.seriesName.startsWith('Buys');
         const r = ys[q.dataIndex];
         const list = isBuy ? r.buys : r.sells;
-        const band: Band = isBuy ? 'Near bottom' : 'Near top';
+        const band: Band = isBuy ? BAND.low : BAND.high;
         const hit = list.filter((t) => t.checks.position_band === band);
         const big = [...hit].sort((a, b) => amountOf(b) - amountOf(a))[0];
         return {
           title: `${r.year} · ${q.seriesName.toLowerCase().replace(/^./, (c) => c.toUpperCase())}`,
           color: isBuy ? C.buy : C.sell,
-          lead: `${hit.length} of ${list.length} ${isBuy ? 'buys' : 'sells'} in ${r.year} were made ${isBuy ? 'near the lowest price' : 'near the highest price'} of the 6 months around them.`,
+          lead: `${hit.length} of ${list.length} ${isBuy ? 'buys' : 'sells'} in ${r.year} were made ${isBuy ? 'close to the lowest price' : 'close to the highest price'} of the 6 months around them.`,
           rows: [
             { label: isCount ? 'Share' : 'Share of money', value: pct1(isBuy ? r.buyPct : r.sellPct), color: isBuy ? C.buy : C.sell },
             ...(isCount ? [] : [{ label: 'Amount', value: money(hit.reduce((a, t) => a + amountOf(t), 0), ccy) }]),
@@ -235,8 +246,8 @@ function ByYear({ buys, sells, w, amountOf, ccy, isCount }: { buys: Trade[]; sel
       xAxis: { type: 'category', data: ys.map((r) => String(r.year)) },
       yAxis: { type: 'value', min: 0, max: 100, interval: 25, axisLabel: { formatter: (v: number) => `${v}%` } },
       series: [
-        { name: 'Buys near the bottom', type: 'bar', data: ys.map((r) => r.buyPct), itemStyle: { color: C.buy }, barMaxWidth: 28, label: { show: true, position: 'top', fontSize: 11, color: C.ink, formatter: (x: { value: number | null }) => pct0(x.value) }, ...focusSeries },
-        { name: 'Sells near the top', type: 'bar', data: ys.map((r) => r.sellPct), itemStyle: { color: C.sell }, barMaxWidth: 28, label: { show: true, position: 'top', fontSize: 11, color: C.ink, formatter: (x: { value: number | null }) => pct0(x.value) }, ...focusSeries },
+        { name: 'Buys close to the lowest', type: 'bar', data: ys.map((r) => r.buyPct), itemStyle: { color: C.buy }, barMaxWidth: 28, label: { show: true, position: 'top', fontSize: 11, color: C.ink, formatter: (x: { value: number | null }) => pct0(x.value) }, ...focusSeries },
+        { name: 'Sells close to the highest', type: 'bar', data: ys.map((r) => r.sellPct), itemStyle: { color: C.sell }, barMaxWidth: 28, label: { show: true, position: 'top', fontSize: 11, color: C.ink, formatter: (x: { value: number | null }) => pct0(x.value) }, ...focusSeries },
       ],
     };
   }, [buys, sells, w, amountOf, ccy, isCount]);

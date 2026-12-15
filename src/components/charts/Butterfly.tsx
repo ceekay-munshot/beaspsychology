@@ -1,5 +1,5 @@
 // Butterfly bars: buys to the left (emerald), sells to the right (rose), with "← Buys" / "Sells →" headers,
-// a thin dark "normal day" tick on each bar (with its value underneath), and small group-label rows.
+// a thin dark "random day" tick on each bar (with its value underneath), and small group-label rows.
 // Value labels are always dark and never fade on hover.
 import { useMemo } from 'react';
 import { EChart } from './EChart';
@@ -91,7 +91,7 @@ export function Butterfly({
         data: [
           { name: 'Buys', icon: 'roundRect' },
           { name: 'Sells', icon: 'roundRect' },
-          { name: 'Normal day', icon: 'rect', itemStyle: { color: C.ink } },
+          { name: 'On a random day', icon: 'rect', itemStyle: { color: C.ink } },
         ],
         itemWidth: 10,
         itemHeight: 10,
@@ -99,7 +99,7 @@ export function Butterfly({
       },
       tooltip: htmlTooltip((p) => {
         const q = p as { seriesName: string; dataIndex: number; data: unknown };
-        if (q.seriesName === 'Normal day') {
+        if (q.seriesName === 'On a random day') {
           const [, i, side] = q.data as [number, number, 'Buy' | 'Sell'];
           const r = items[i];
           return r ? tip(r, side) : null;
@@ -143,7 +143,7 @@ export function Butterfly({
         },
         { name: 'Sells', type: 'bar', stack: 'side', barWidth, data: bar('Sell'), itemStyle: { color: C.sell, borderRadius: [0, 4, 4, 0] }, emphasis: { disabled: true } },
         {
-          name: 'Normal day',
+          name: 'On a random day',
           type: 'custom',
           z: 10,
           data: ticks,
@@ -157,7 +157,7 @@ export function Butterfly({
               type: 'group',
               children: [
                 { type: 'rect', shape: { x: pt[0] - 1.5, y: pt[1] - th / 2, width: 3, height: th, r: 1.5 }, style: { fill: C.ink } },
-                { type: 'text', silent: true, style: { x: pt[0], y: pt[1] + th / 2 + 2, text: `normal ${fmt(api.value(3))}`, textAlign: 'center', textVerticalAlign: 'top', fill: C.grey, font: '400 11px Rubik, sans-serif' } },
+                { type: 'text', silent: true, style: { x: pt[0], y: pt[1] + th / 2 + 2, text: narrow ? fmt(api.value(3)) : `random day ${fmt(api.value(3))}`, textAlign: 'center', textVerticalAlign: 'top', fill: C.grey, font: '400 11px Rubik, sans-serif' } },
               ],
             };
           },

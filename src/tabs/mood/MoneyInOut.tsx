@@ -9,7 +9,8 @@ import { Card, CardHeader } from '../../components/ui/Card';
 import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
 import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip, panelLabel, thinInterval } from '../../lib/echartsTheme';
-import { DataTable, Num } from '../../components/ui/DataTable';
+import { DataTable, Num, meaningCol, type MeaningValue } from '../../components/ui/DataTable';
+import { NEW_MONEY } from '../../lib/words';
 import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 
 export default function MoneyInOut({ data }: { data: AppData }) {
@@ -64,7 +65,7 @@ export default function MoneyInOut({ data }: { data: AppData }) {
             lead: `${flowBits ? `${flowBits[0].toUpperCase()}${flowBits.slice(1)}. ` : 'No investor money moved. '}We made ${r.buyN} buy${r.buyN === 1 ? '' : 's'} and ${r.sellN} sell${r.sellN === 1 ? '' : 's'}.`,
             rows: [
               ...(isCount ? [] : [{ label: 'Bought', value: money(r.buyV, filters.ccy), color: C.buy }, { label: 'Sold', value: money(r.sellV, filters.ccy), color: C.sell }]),
-              ...(r.newMoneyBuys ? [{ label: 'Buys right after new money', value: num(r.newMoneyBuys), color: X.moneyIn }] : []),
+              ...(r.newMoneyBuys ? [{ label: NEW_MONEY, value: num(r.newMoneyBuys), color: X.moneyIn }] : []),
             ],
           };
         }),
@@ -99,18 +100,18 @@ export default function MoneyInOut({ data }: { data: AppData }) {
     <div>
       <AnswerBanner tab="mood" text={banner} />
       <ChipStrip>
-        <Chip icon={BadgeDollarSign} value={num(newMoneyBuys)} label={ownHidden ? 'buys came right after new money (hidden now)' : 'buys came right after new money'} color={X.moneyIn} />
+        <Chip icon={BadgeDollarSign} value={num(newMoneyBuys)} label={ownHidden ? 'buys made with new investor money (hidden now)' : 'buys made with new investor money'} color={X.moneyIn} />
         <Chip
           icon={forcedSells ? ShieldAlert : ShieldCheck}
           value={forcedSells ? num(forcedSells) : 'No'}
-          label={forcedSells ? 'sells were forced by withdrawals' : 'sells were forced by withdrawals'}
+          label="sells were forced by investors taking money out"
           color={forcedSells ? C.risky : C.smart}
         />
       </ChipStrip>
       <Card>
         <CardHeader
           icon={ArrowLeftRight}
-          title="Money in & out, and our trades"
+          title="Investor money in and out, and our trades"
           subtitle={`Top: investor money in ${filters.ccy === 'usd' ? '$' : '₹'} · bottom: buys and sells`}
           accent={X.moneyIn}
           right={<CardViewToggle value={view} onChange={setView} />}
@@ -131,7 +132,8 @@ export default function MoneyInOut({ data }: { data: AppData }) {
                 { key: 'out', header: 'Money out', info: 'Investor money that left the fund', align: 'right', sort: (r) => r.outV, bar: { value: (r) => r.outV, max: maxFlow, color: X.moneyOut }, cell: (r) => (r.outN ? <Num main={money(r.outV, filters.ccy)} sub={r.outN > 1 ? `${r.outN}×` : undefined} /> : <span className="text-grey">—</span>), total: <span className="tnum font-bold">{money(sum('outV'), filters.ccy)}</span> },
                 { key: 'buys', header: 'Buys', align: 'right', sort: (r) => r.buyV, bar: { value: (r) => r.buyV, max: maxTrade, color: C.buy }, cell: (r) => <span className="tnum">{r.buyV ? amt(r.buyV) : '—'}</span>, total: <span className="tnum font-bold">{amt(sum('buyV'))}</span> },
                 { key: 'sells', header: 'Sells', align: 'right', sort: (r) => r.sellV, bar: { value: (r) => r.sellV, max: maxTrade, color: C.sell }, cell: (r) => <span className="tnum">{r.sellV ? amt(r.sellV) : '—'}</span>, total: <span className="tnum font-bold">{amt(sum('sellV'))}</span> },
-                { key: 'nm', header: 'Buys right after new money', info: 'Buys made within a week of investor money arriving (counted even when “Own choices” hides them)', align: 'right', sort: (r) => r.newMoneyBuys, cell: (r) => <span className="tnum" style={{ color: r.newMoneyBuys ? '#4F46E5' : undefined }}>{r.newMoneyBuys || '—'}</span>, total: <span className="tnum font-bold">{num(sum('newMoneyBuys'))}</span> },
+                { key: 'nm', header: NEW_MONEY, info: 'Buys made within a week of new investor money arriving (counted even when “Only our own decisions” hides them)', align: 'right', sort: (r) => r.newMoneyBuys, cell: (r) => <span className="tnum" style={{ color: r.newMoneyBuys ? '#4F46E5' : undefined }}>{r.newMoneyBuys || '—'}</span>, total: <span className="tnum font-bold">{num(sum('newMoneyBuys'))}</span> },
+                meaningCol<MoneyMonth>((r) => moneyMeaning(r)),
               ]}
             />
           }
@@ -139,4 +141,13 @@ export default function MoneyInOut({ data }: { data: AppData }) {
       </Card>
     </div>
   );
+}
+
+/** One month in plain words: did investor money move, and did our trades follow it? */
+function moneyMeaning(r: MoneyMonth): MeaningValue {
+  if (r.inN && r.newMoneyBuys) return { v: 'same', text: 'New investor money was invested' };
+  if (r.outN && r.sellN) return { v: 'same', text: 'Sold as investors took money out' };
+  if (r.inN) return { v: 'same', text: 'New investor money arrived' };
+  if (r.outN) return { v: 'same', text: 'Investors took money out' };
+  return { v: 'same', text: 'No investor money moved' };
 }

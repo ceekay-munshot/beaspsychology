@@ -4,22 +4,24 @@ import type { AppData, Trade } from '../../lib/types';
 import { useFilteredTrades } from '../../lib/state';
 import { C } from '../../lib/palette';
 import { dateLabel, money, num } from '../../lib/format';
-import { signed, weightedMedian, yearWindow } from '../../lib/metrics';
+import { weightedMedian, yearWindow } from '../../lib/metrics';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
 import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip } from '../../lib/echartsTheme';
 import type { TipContent } from '../../components/charts/ChartBase';
-import { DataTable, Chip as TChip, type Tone } from '../../components/ui/DataTable';
+import { DataTable, Chip as TChip, meaningCol, type Tone } from '../../components/ui/DataTable';
+import { ROLE } from '../../lib/dataKeys';
+import { ROLE_HINT, ROLE_NAME, isDirect, vsMarketMid } from '../../lib/words';
 import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 import { ThemeDetail } from './ThemeDetail';
-import { peakLine, useThemeStats, useThemesFile, type Stage, type ThemeStat } from './useThemes';
+import { STAGE_NAME, peakLine, useThemeStats, useThemesFile, type Stage, type ThemeStat } from './useThemes';
 
 type TFile = NonNullable<ReturnType<typeof useThemesFile>['file']>;
 const STAGE_TONE: Record<Stage, Tone> = { Early: 'good', Middle: 'mixed', 'Near the top': 'bad' };
 
 const START = '2022-01-01';
-// a five-point star, for the theme peak marker and its legend icon
+// a five-point star, for the sector's highest point and its legend icon
 const STAR = 'path://M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z';
 
 export default function ThemeTimeline({ data }: { data: AppData }) {
@@ -36,12 +38,12 @@ export default function ThemeTimeline({ data }: { data: AppData }) {
   const exited = stats.filter((s) => s.theme.cycle && !s.theme.cycle.still_held);
   const before = exited.filter((s) => (s.theme.cycle!.days_sold_before_peak ?? 0) > 0);
   const banner = !stats.length
-    ? 'No themes in this view'
+    ? 'No sectors in this view'
     : exited.length
-      ? `We sold before the theme peaked in ${before.length} of ${exited.length} themes`
-      : `We still hold all ${stats.length} themes in this view`;
+      ? `We sold before the top in ${before.length} of ${exited.length} sectors`
+      : `We still hold all ${stats.length} sectors in this view`;
 
-  if (err) return <p className="py-16 text-center text-body text-grey">Couldn’t load themes ({err}).</p>;
+  if (err) return <p className="py-16 text-center text-body text-grey">Couldn’t load the sectors ({err}).</p>;
   if (!file)
     return (
       <div className="grid h-[480px] place-items-center text-grey">
@@ -53,12 +55,12 @@ export default function ThemeTimeline({ data }: { data: AppData }) {
     <div>
       <AnswerBanner tab="cycles" text={banner} />
       <ChipStrip>
-        <Chip icon={Layers} value={num(stats.length)} label="themes we traded" color={C.brand} />
+        <Chip icon={Layers} value={num(stats.length)} label="sectors we traded" color={C.brand} />
         <Chip icon={CheckCircle2} value={num(exited.length)} label="fully sold" color={C.smart} />
         <Chip icon={Hourglass} value={num(stats.length - exited.length)} label="still held" color={C.midcap150} />
       </ChipStrip>
       <Card>
-        <CardHeader icon={GanttChart} title="Our time in each theme" subtitle="Bars = holding · ▲ first buy · ▼ last sell · ★ theme peak · click a row" accent="#14B8A6" right={<CardViewToggle value={view} onChange={setView} />} />
+        <CardHeader icon={GanttChart} title="How long we held each sector" subtitle="Bars = time held · ▲ first buy · ▼ last sell · ★ sector’s highest point" accent="#14B8A6" right={<CardViewToggle value={view} onChange={setView} />} />
         <ChartOrTable
           view={view}
           minHeight={(narrow ? 56 : 40) + stats.length * 64 + 44}
@@ -91,11 +93,11 @@ function Timeline({ stats, file, year, end, ccy, market, onPick, selected }: { s
     const holds: Hold[] = [];
     const laneOf = new Map<string, { row: number; lane: number; lanes: number }>();
     stats.forEach((s, i) => {
-      const mem = [...s.theme.members].sort((a, b) => (a.role === b.role ? a.company.localeCompare(b.company) : a.role === 'Main player' ? -1 : 1)).filter((m) => file.stocks[m.symbol]?.holding);
+      const mem = [...s.theme.members].sort((a, b) => (a.role === b.role ? a.company.localeCompare(b.company) : isDirect(a.role) ? -1 : 1)).filter((m) => file.stocks[m.symbol]?.holding);
       mem.forEach((m, lane) => {
         const h = file.stocks[m.symbol].holding!;
         laneOf.set(m.symbol, { row: i, lane, lanes: mem.length });
-        holds.push({ row: i, lane, lanes: mem.length, start: Date.parse(h.from), end: Date.parse(h.to), color: s.theme.color, side: m.role === 'Side player', name: m.company, symbol: m.symbol, stat: s });
+        holds.push({ row: i, lane, lanes: mem.length, start: Date.parse(h.from), end: Date.parse(h.to), color: s.theme.color, side: !isDirect(m.role), name: m.company, symbol: m.symbol, stat: s });
       });
     });
     // only the first buy and (once fully sold) the last sell of each stock
@@ -123,7 +125,7 @@ function Timeline({ stats, file, year, end, ccy, market, onPick, selected }: { s
       return { y: yc - band / 2 + pad + lane * lh, lh };
     };
     const holdSeries = (side: boolean) => ({
-      name: side ? 'Side player' : 'Main player',
+      name: side ? ROLE_NAME[ROLE.indirect] : ROLE_NAME[ROLE.direct],
       type: 'custom',
       itemStyle: { color: side ? '#CBD5E1' : '#475569' },
       encode: { x: [0, 1], y: 2 },
@@ -164,11 +166,11 @@ function Timeline({ stats, file, year, end, ccy, market, onPick, selected }: { s
       grid: { left: 8, right: 16, top, bottom: 40, containLabel: true },
       legend: {
         data: [
-          { name: 'Main player', icon: 'roundRect' },
-          { name: 'Side player', icon: 'roundRect' },
+          { name: ROLE_NAME[ROLE.direct], icon: 'roundRect' },
+          { name: ROLE_NAME[ROLE.indirect], icon: 'roundRect' },
           { name: 'First buy', icon: 'triangle' },
           { name: 'Last sell', icon: 'path://M0 0h10L5 9z' },
-          { name: 'Theme peak', icon: STAR },
+          { name: 'Highest point', icon: STAR },
         ],
         type: narrow ? 'scroll' : 'plain',
       },
@@ -222,7 +224,7 @@ function Timeline({ stats, file, year, end, ccy, market, onPick, selected }: { s
         markerSeries('Buy'),
         markerSeries('Sell'),
         {
-          name: 'Theme peak',
+          name: 'Highest point',
           type: 'custom',
           z: 6,
           itemStyle: { color: '#F59E0B' },
@@ -247,7 +249,7 @@ function Timeline({ stats, file, year, end, ccy, market, onPick, selected }: { s
               type: 'group',
               children: [
                 { type: 'polygon', shape: { points: pts }, style: { fill: '#F59E0B', stroke: '#fff', lineWidth: 1 } },
-                { type: 'text', style: { text: 'Peak', x: right ? x + r + 2 : x - r - 2, y: cy, align: right ? 'left' : 'right', verticalAlign: 'middle', fill: '#B45309', font: '700 11px Rubik, sans-serif', backgroundColor: 'rgba(255,255,255,0.85)', padding: [1, 3], borderRadius: 3 } },
+                { type: 'text', style: { text: 'Top', x: right ? x + r + 2 : x - r - 2, y: cy, align: right ? 'left' : 'right', verticalAlign: 'middle', fill: '#B45309', font: '700 11px Rubik, sans-serif', backgroundColor: 'rgba(255,255,255,0.85)', padding: [1, 3], borderRadius: 3 } },
               ],
             };
           },
@@ -262,14 +264,14 @@ function Timeline({ stats, file, year, end, ccy, market, onPick, selected }: { s
       click: (p: unknown) => {
         const q = p as { seriesName: string; data: number[] };
         let row: number | undefined;
-        if (q.seriesName === 'rows' || q.seriesName === 'Theme peak') row = q.data[1];
-        else if (q.seriesName.endsWith('player')) row = q.data[2];
+        if (q.seriesName === 'rows' || q.seriesName === 'Highest point') row = q.data[1];
+        else if (q.seriesName.endsWith('play')) row = q.data[2];
         if (row != null && stats[row]) onPick(stats[row].theme.name);
       },
     }),
     [stats, onPick]
   );
-  return <EChart option={option} height={height} onEvents={onEvents} ariaLabel="Timeline of our holdings in each theme" />;
+  return <EChart option={option} height={height} onEvents={onEvents} ariaLabel="Timeline of how long we held each sector" />;
 }
 
 function rowTip(s: ThemeStat): TipContent {
@@ -279,10 +281,10 @@ function rowTip(s: ThemeStat): TipContent {
   return {
     title: t.name,
     color: t.color,
-    lead: `${pl}${c?.peak && !c.peak.window_complete && !c.still_held ? ' (the peak may still move)' : ''}.`,
+    lead: `${pl}${c?.peak && !c.peak.window_complete && !c.still_held ? ' (this may still change)' : ''}.`,
     rows: [
-      { label: 'Our first buy', value: s.firstBuy ? `${dateLabel(s.firstBuy)}${s.stageAtFirstBuy ? ` · ${s.stageAtFirstBuy.toLowerCase()}` : ''}` : '—' },
-      { label: 'Theme peak', value: c?.peak ? dateLabel(c.peak.date) : '—', color: '#F59E0B' },
+      { label: 'Our first buy', value: s.firstBuy ? `${dateLabel(s.firstBuy)}${s.stageAtFirstBuy ? ` · ${STAGE_NAME[s.stageAtFirstBuy].toLowerCase()}` : ''}` : '—' },
+      { label: 'Sector’s highest point', value: c?.peak ? dateLabel(c.peak.date) : '—', color: '#F59E0B' },
       { label: 'Our last sell', value: c?.still_held ? 'Still held' : dateLabel(c?.last_sell) },
     ],
   };
@@ -299,11 +301,11 @@ function holdTip(h: Hold, file: TFile, market: string): TipContent {
   return {
     title: h.name,
     color: h.color,
-    lead: hold ? `${h.side ? 'Side' : 'Main'} player in ${h.stat.theme.name}. Held from ${dateLabel(hold.from)} to ${hold.still_holding ? 'today' : dateLabel(hold.to)}.` : `${h.side ? 'Side' : 'Main'} player in ${h.stat.theme.name}.`,
+    lead: hold ? `${h.side ? 'Indirect' : 'Direct'} play on ${h.stat.theme.name}. Held from ${dateLabel(hold.from)} to ${hold.still_holding ? 'today' : dateLabel(hold.to)}.` : `${h.side ? 'Indirect' : 'Direct'} play on ${h.stat.theme.name}.`,
     rows: [
       { label: 'Our trades', value: `${buys.length} buy${buys.length === 1 ? '' : 's'} · ${mine.length - buys.length} sell${mine.length - buys.length === 1 ? '' : 's'}` },
-      { label: 'Result', value: hold?.still_holding ? 'Still held' : d == null ? 'Sold' : d < 0 ? `Sold ${Math.abs(d)} days before the peak` : `Sold ${d} days after the peak`, color: hold?.still_holding ? C.brand : d == null ? C.slate : d < 0 ? C.smart : C.risky },
-      ...(beat != null ? [{ label: '6 months later', value: `${signed(beat, 1)} vs market`, color: beat >= 0 ? C.smart : C.risky }] : []),
+      { label: 'Result', value: hold?.still_holding ? 'Still held' : d == null ? 'Sold' : d < 0 ? `Sold ${Math.abs(d)} days before the top` : `Sold ${d} days after the top`, color: hold?.still_holding ? C.brand : d == null ? C.slate : d < 0 ? C.smart : C.risky },
+      ...(beat != null ? [{ label: '6 months later', value: vsMarketMid(beat, 1), color: beat >= 0 ? C.smart : C.risky }] : []),
     ],
   };
 }
@@ -315,23 +317,23 @@ function tradeTip(t: Trade, theme: string, ccy: 'inr' | 'usd'): TipContent {
     lead: `${t.side === 'Buy' ? 'Our first buy of' : 'We sold the last of'} ${t.name} on ${dateLabel(t.trade_date)}.`,
     rows: [
       { label: 'Amount', value: money(ccy === 'usd' ? t.value_usd : t.value_inr, ccy) },
-      { label: 'Theme', value: theme },
+      { label: 'Sector', value: theme },
     ],
   };
 }
 
-/** Table view: one row per theme. */
+/** Table view: one row per sector. */
 function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string) => void }) {
   return (
     <DataTable
-      ariaLabel="Our time in each theme"
+      ariaLabel="How long we held each sector"
       rows={stats}
       rowKey={(s) => s.theme.name}
       onRowClick={(s) => onPick(s.theme.name)}
       columns={[
         {
-          key: 'theme',
-          header: 'Theme',
+          key: 'sector',
+          header: 'Sector',
           sort: (s) => s.theme.name,
           cell: (s) => (
             <span className="inline-flex max-w-[8.5rem] items-center gap-2 font-semibold text-ink sm:max-w-none sm:whitespace-nowrap">
@@ -343,14 +345,14 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
         {
           key: 'stocks',
           header: 'Our stocks',
-          info: 'Main = the theme is its core business; Side = it gains from the theme',
+          info: ROLE_HINT,
           cell: (s) => {
             const mine = s.theme.members.filter((m) => s.trades.some((t) => t.company === m.symbol));
             const line = (main: boolean) => {
-              const names = mine.filter((m) => (m.role === 'Main player') === main).map((m) => m.company).sort();
+              const names = mine.filter((m) => isDirect(m.role) === main).map((m) => m.company).sort();
               return names.length ? (
                 <span className="flex items-baseline gap-1.5">
-                  <TChip tone={main ? 'neutral' : 'na'}>{main ? 'Main' : 'Side'}</TChip>
+                  <TChip tone={main ? 'neutral' : 'na'}>{main ? 'Direct' : 'Indirect'}</TChip>
                   <span className="text-label text-slate-600">{names.join(', ')}</span>
                 </span>
               ) : null;
@@ -364,13 +366,13 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
           },
         },
         { key: 'first', header: 'First buy', sort: (s) => s.firstBuy, cell: (s) => <span className="tnum whitespace-nowrap">{dateLabel(s.firstBuy)}</span> },
-        { key: 'stage', header: 'Theme at first buy', info: 'Where the theme stood in its own price range when we first bought', cell: (s) => (s.stageAtFirstBuy ? <TChip tone={STAGE_TONE[s.stageAtFirstBuy]}>{s.stageAtFirstBuy}</TChip> : <span className="text-grey">—</span>) },
-        { key: 'peak', header: 'Theme peak', info: 'The highest point of the theme’s basket of stocks', sort: (s) => s.theme.cycle?.peak?.date ?? null, cell: (s) => <span className="tnum whitespace-nowrap">{s.theme.cycle?.peak ? dateLabel(s.theme.cycle.peak.date) : '—'}</span> },
+        { key: 'stage', header: 'Where was the sector’s price at our first buy?', info: 'Compared with the sector’s own lowest and highest prices', cell: (s) => (s.stageAtFirstBuy ? <TChip tone={STAGE_TONE[s.stageAtFirstBuy]}>{STAGE_NAME[s.stageAtFirstBuy]}</TChip> : <span className="text-grey">—</span>) },
+        { key: 'peak', header: 'Sector’s highest point', info: 'When the group of similar companies was at its highest', sort: (s) => s.theme.cycle?.peak?.date ?? null, cell: (s) => <span className="tnum whitespace-nowrap">{s.theme.cycle?.peak ? dateLabel(s.theme.cycle.peak.date) : '—'}</span> },
         { key: 'last', header: 'Our last sell', sort: (s) => (s.theme.cycle?.still_held ? '9' : s.theme.cycle?.last_sell ?? null), cell: (s) => <span className="tnum whitespace-nowrap">{s.theme.cycle?.still_held ? 'Still held' : dateLabel(s.theme.cycle?.last_sell)}</span> },
         {
           key: 'before',
-          header: 'Sold before the peak?',
-          info: 'Did our last sell come before the theme’s highest point?',
+          header: 'Sold before the top?',
+          info: 'Did our last sell come before the sector’s highest point?',
           align: 'center',
           sort: (s) => (s.theme.cycle?.still_held ? 0 : (s.theme.cycle?.days_sold_before_peak ?? 0) > 0 ? 2 : 1),
           cell: (s) => {
@@ -382,15 +384,22 @@ function ThemeTable({ stats, onPick }: { stats: ThemeStat[]; onPick: (n: string)
         },
         {
           key: 'now',
-          header: 'Theme now vs its peak',
-          info: 'How far the theme is below its highest point today (themes we still hold)',
+          header: 'Sector today vs its top',
+          info: 'How far the sector is below its highest point today (sectors we still hold)',
           align: 'right',
           sort: (s) => s.theme.cycle?.pct_below_peak ?? null,
           cell: (s) => {
             const v = s.theme.cycle?.pct_below_peak;
-            return v == null ? <span className="text-grey">—</span> : <span className="tnum font-bold" style={{ color: v > -5 ? '#15803D' : v > -20 ? '#B45309' : '#B91C1C' }}>{v > -0.5 ? 'At peak' : `${v.toFixed(1)}%`}</span>;
+            return v == null ? <span className="text-grey">—</span> : <span className="tnum font-bold" style={{ color: v > -5 ? '#15803D' : v > -20 ? '#B45309' : '#B91C1C' }}>{v > -0.5 ? 'At its top' : `${v.toFixed(1)}%`}</span>;
           },
         },
+        meaningCol<ThemeStat>((s) => {
+          const c = s.theme.cycle;
+          if (!c) return null;
+          if (!c.still_held) return (c.days_sold_before_peak ?? 0) > 0 ? { v: 'good', text: 'Sold before the sector topped' } : { v: 'bad', text: 'Sold after the sector topped' };
+          const v = c.pct_below_peak;
+          return v == null ? null : v > -5 ? { v: 'good', text: 'Still held, near its top' } : v > -20 ? { v: 'same', text: 'Still held, a bit below top' } : { v: 'bad', text: 'Still held, far below top' };
+        }),
       ]}
     />
   );
