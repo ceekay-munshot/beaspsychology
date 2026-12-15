@@ -84,3 +84,15 @@ export const focusSeries = { emphasis: { focus: 'series' as const }, blur: { ite
 
 /** A standard grid that leaves room for the top legend. */
 export const baseGrid = { left: 8, right: 8, top: 36, bottom: 8, containLabel: true };
+
+/** A small label pinned to the top-left inside a chart panel, e.g. "Fear meter" / "Our trades per month". */
+export function panelLabel(text: string, left: number, top: number) {
+  return {
+    type: 'text',
+    left: left + 8,
+    top: top + 6,
+    z: 30,
+    silent: true,
+    style: { text, fill: C.slate, font: '700 11px Rubik, sans-serif', backgroundColor: 'rgba(255,255,255,0.88)', padding: [3, 6], borderRadius: 4 },
+  };
+}

@@ -1,8 +1,9 @@
-// Butterfly bars: buys to the left (emerald), sells to the right (rose), a thin dark "normal day" marker
-// on each bar, and small group-label rows. Used by Buys vs Sells and Market Trend.
+// Butterfly bars: buys to the left (emerald), sells to the right (rose), with "← Buys" / "Sells →" headers,
+// a thin dark "normal day" tick on each bar (with its value underneath), and small group-label rows.
+// Value labels are always dark and never fade on hover.
 import { useMemo } from 'react';
 import { EChart } from './EChart';
-import { htmlTooltip, focusSeries } from '../../lib/echartsTheme';
+import { htmlTooltip } from '../../lib/echartsTheme';
 import { C, alpha } from '../../lib/palette';
 import type { TipContent } from './ChartBase';
 
@@ -19,6 +20,9 @@ export interface ButterflyRow {
 }
 
 const G = '__g:';
+
+type Api = { value: (i: number) => number; coord: (v: number[]) => number[] };
+type Params = { coordSys: { x: number; y: number; width: number; height: number } };
 
 export function Butterfly({
   rows,
@@ -55,8 +59,13 @@ export function Butterfly({
     return { cats, items };
   }, [rows]);
 
+  const rowH = compact ? 50 : narrow ? 44 : 40;
+  const top = 56;
+  const h = height ?? top + 24 + cats.length * rowH;
+
   const option = useMemo(() => {
-    const ext = max * 1.24;
+    const ext = max * 1.26;
+    const barWidth = compact ? 16 : narrow ? 12 : 14;
     const bar = (side: 'Buy' | 'Sell') =>
       items.map((r) => {
         if (!r) return '-';
@@ -66,22 +75,18 @@ export function Butterfly({
         const color = side === 'Buy' ? C.buy : C.sell;
         return { value: side === 'Buy' ? -v : v, itemStyle: { color: dim ? alpha(color, 0.35) : color } };
       });
-    const markers: [number, number, string][] = [];
-    items.forEach((r, i) => {
-      if (!r) return;
-      if (r.buy != null && r.buyNormal != null) markers.push([-r.buyNormal, i, 'Buy']);
-      if (r.sell != null && r.sellNormal != null) markers.push([r.sellNormal, i, 'Sell']);
-    });
-    const barWidth = compact ? 18 : narrow ? 12 : 16;
-    // [x position, row, value]: label sits past the farther of bar end and normal tick
+    const ticks: [number, number, string, number][] = [];
     const labels: [number, number, number][] = [];
     items.forEach((r, i) => {
       if (!r) return;
+      if (r.buy != null && r.buyNormal != null) ticks.push([-r.buyNormal, i, 'Buy', r.buyNormal]);
+      if (r.sell != null && r.sellNormal != null) ticks.push([r.sellNormal, i, 'Sell', r.sellNormal]);
+      // the value label sits past the farther of bar end and normal tick, so they never collide
       if (r.buy != null) labels.push([-Math.max(r.buy, r.buyNormal ?? 0), i, r.buy]);
       if (r.sell != null) labels.push([Math.max(r.sell, r.sellNormal ?? 0), i, r.sell]);
     });
     return {
-      grid: { left: 4, right: 12, top: 32, bottom: 22, containLabel: true },
+      grid: { left: 4, right: 12, top, bottom: 24, containLabel: true },
       legend: {
         data: [
           { name: 'Buys', icon: 'roundRect' },
@@ -90,6 +95,7 @@ export function Butterfly({
         ],
         itemWidth: 10,
         itemHeight: 10,
+        selectedMode: false,
       },
       tooltip: htmlTooltip((p) => {
         const q = p as { seriesName: string; dataIndex: number; data: unknown };
@@ -102,19 +108,13 @@ export function Butterfly({
         if (!r) return null;
         return tip(r, q.seriesName === 'Sells' ? 'Sell' : 'Buy');
       }, 'item'),
-      xAxis: {
-        type: 'value',
-        min: -ext,
-        max: ext,
-        splitLine: { show: false },
-        axisLabel: { show: false },
-      },
+      xAxis: { type: 'value', min: -ext, max: ext, splitLine: { show: false }, axisLabel: { show: false } },
       yAxis: {
         type: 'category',
         data: cats,
         inverse: true,
         axisLabel: {
-          width: narrow ? 108 : 196,
+          width: narrow ? 108 : 210,
           overflow: 'break',
           lineHeight: 13,
           color: C.slate,
@@ -131,6 +131,7 @@ export function Butterfly({
           barWidth,
           data: bar('Buy'),
           itemStyle: { color: C.buy, borderRadius: [4, 0, 0, 4] },
+          emphasis: { disabled: true },
           markLine: {
             silent: true,
             symbol: 'none',
@@ -139,48 +140,58 @@ export function Butterfly({
             lineStyle: { color: C.line, type: 'dashed', width: 1 },
             data: [-max, -max / 2, max / 2, max].map((x) => ({ xAxis: x })).concat([{ xAxis: 0, lineStyle: { color: '#CBD5E1', type: 'solid', width: 1 } } as never]),
           },
-          ...focusSeries,
         },
-        {
-          name: 'Sells',
-          type: 'bar',
-          stack: 'side',
-          barWidth,
-          data: bar('Sell'),
-          itemStyle: { color: C.sell, borderRadius: [0, 4, 4, 0] },
-          ...focusSeries,
-        },
+        { name: 'Sells', type: 'bar', stack: 'side', barWidth, data: bar('Sell'), itemStyle: { color: C.sell, borderRadius: [0, 4, 4, 0] }, emphasis: { disabled: true } },
         {
           name: 'Normal day',
           type: 'custom',
           z: 10,
-          data: markers,
+          data: ticks,
           encode: { x: 0, y: 1 },
           itemStyle: { color: C.ink },
-          renderItem: (_: unknown, api: { value: (i: number) => number; coord: (v: number[]) => number[]; size: (v: number[]) => number[] }) => {
+          emphasis: { disabled: true },
+          renderItem: (_: Params, api: Api) => {
             const pt = api.coord([api.value(0), api.value(1)]);
-            const h = barWidth + 8;
-            return { type: 'rect', shape: { x: pt[0] - 1.5, y: pt[1] - h / 2, width: 3, height: h, r: 1.5 }, style: { fill: C.ink } };
+            const th = barWidth + 8;
+            return {
+              type: 'group',
+              children: [
+                { type: 'rect', shape: { x: pt[0] - 1.5, y: pt[1] - th / 2, width: 3, height: th, r: 1.5 }, style: { fill: C.ink } },
+                { type: 'text', silent: true, style: { x: pt[0], y: pt[1] + th / 2 + 2, text: `normal ${fmt(api.value(3))}`, textAlign: 'center', textVerticalAlign: 'top', fill: C.grey, font: '400 11px Rubik, sans-serif' } },
+              ],
+            };
           },
         },
         {
-          // value labels placed beyond both the bar end and the normal-day tick, so they never collide
           name: 'labels',
           type: 'custom',
           silent: true,
-          blur: { itemStyle: { opacity: 0.9 } },
           z: 11,
           data: labels,
           encode: { x: 0, y: 1 },
-          renderItem: (_: unknown, api: { value: (i: number) => number; coord: (v: number[]) => number[] }) => {
+          emphasis: { disabled: true },
+          renderItem: (_: Params, api: Api) => {
             const x = api.value(0);
             const pt = api.coord([x, api.value(1)]);
             const right = x >= 0;
+            return { type: 'text', x: pt[0] + (right ? 6 : -6), y: pt[1], style: { text: fmt(Math.abs(api.value(2))), textAlign: right ? 'left' : 'right', textVerticalAlign: 'middle', fill: C.ink, font: '700 11px Rubik, sans-serif' } };
+          },
+        },
+        {
+          // "← Buys" and "Sells →" headers above the two halves
+          name: 'headers',
+          type: 'custom',
+          silent: true,
+          data: [[0, 0]],
+          encode: { x: 0, y: 1 },
+          renderItem: (params: Params, api: Api) => {
+            const y = params.coordSys.y - 14;
             return {
-              type: 'text',
-              x: pt[0] + (right ? 6 : -6),
-              y: pt[1],
-              style: { text: fmt(Math.abs(api.value(2))), textAlign: right ? 'left' : 'right', textVerticalAlign: 'middle', fill: C.ink, font: '600 11px Rubik, sans-serif' },
+              type: 'group',
+              children: [
+                { type: 'text', style: { x: api.coord([-max * 0.5, 0])[0], y, text: '← Buys', textAlign: 'center', textVerticalAlign: 'middle', fill: C.buy, font: '700 13px Rubik, sans-serif' } },
+                { type: 'text', style: { x: api.coord([max * 0.5, 0])[0], y, text: 'Sells →', textAlign: 'center', textVerticalAlign: 'middle', fill: C.sell, font: '700 13px Rubik, sans-serif' } },
+              ],
             };
           },
         },
@@ -188,6 +199,5 @@ export function Butterfly({
     };
   }, [items, cats, max, fmt, tip, compact, narrow]);
 
-  const h = height ?? 40 + cats.length * (narrow ? 38 : 32);
   return <EChart option={option} height={h} ariaLabel={ariaLabel} />;
 }

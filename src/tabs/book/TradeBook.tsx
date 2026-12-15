@@ -27,9 +27,9 @@ const TAGS: { key: TagKey; label: string; color: string }[] = [
 ];
 const H_LABEL: Record<HorizonKey, string> = { '3m': '3 months', '6m': '6 months', '12m': '12 months' };
 const SPOT: Record<string, { label: string; color: string }> = {
-  'Near bottom': { label: 'Bottom', color: C.buy },
+  'Near bottom': { label: 'Near bottom', color: C.buy },
   Middle: { label: 'Middle', color: C.mixed },
-  'Near top': { label: 'Top', color: C.sell },
+  'Near top': { label: 'Near top', color: C.sell },
 };
 
 function tagsOf(t: Trade): TagKey[] {
@@ -141,7 +141,8 @@ export default function TradeBook({ data }: { data: AppData }) {
       content: {
         title: `${s.short} · ${t.name}`,
         color: s.good == null ? C.na : s.good ? C.smart : C.risky,
-        rows: [{ label: s.good == null ? 'Unknown' : s.good ? `Good sign for a ${t.side.toLowerCase()}` : `Bad sign for a ${t.side.toLowerCase()}`, color: s.good == null ? C.na : s.good ? C.smart : C.risky }],
+        lead: s.good == null ? 'This sign couldn’t be checked for this trade.' : `A ${s.good ? 'good' : 'bad'} sign for this ${t.side.toLowerCase()}.`,
+        rows: [],
         note: s.detail,
       },
     });
@@ -235,7 +236,7 @@ export default function TradeBook({ data }: { data: AppData }) {
                 <th className="whitespace-nowrap px-2 py-2 text-left text-label font-semibold uppercase tracking-wide" title="100-day, 200-day, P/E, P/B, fear meter, market 3 months">
                   Signs
                 </th>
-                {head('spot', 'Spot')}
+                {head('spot', 'Price range')}
                 {head('after', `After ${h.replace('m', ' m')}`, 'right')}
                 <th className="px-2 py-2 text-left text-label font-semibold uppercase tracking-wide">Tags</th>
               </tr>
@@ -476,8 +477,8 @@ function exportXlsx(rows: Trade[], m: 'smallcap250' | 'nifty50' | 'midcap150', c
     'Fear meter (VIX)',
     'Market in the 3 months before',
     'VIX',
-    'Spot in 3-month range (0 = bottom, 100 = top)',
-    'Spot band',
+    '% up from the lowest price (3 months either side)',
+    'Where in the price range',
     ...(['3m', '6m', '12m'] as HorizonKey[]).flatMap((x) => [`Stock move after ${H_LABEL[x]} (%)`, `${marketName} move after ${H_LABEL[x]} (%)`, `Beat the market after ${H_LABEL[x]} (pts)`]),
     'New money',
     'Tags',

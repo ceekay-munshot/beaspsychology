@@ -1,5 +1,5 @@
-import { CalendarRange } from 'lucide-react';
-import { useAppState, type Ccy, type Measure, type Scope } from '../lib/state';
+import { CalendarRange, BarChart3, Table2 } from 'lucide-react';
+import { useAppState, type Ccy, type Measure, type Scope, type ViewMode } from '../lib/state';
 import { Dropdown, Segmented, type Option } from './ui/Controls';
 import { MARKET_COLOR, type MarketKey } from '../lib/palette';
 
@@ -32,10 +32,20 @@ export function ControlBar({ years }: { years: number[] }) {
           value={filters.scope}
           onChange={(v) => setFilter('scope', v)}
           options={[
-            { value: 'all', label: 'All trades' },
-            { value: 'own', label: 'Own choices' },
+            { value: 'all', label: 'All trades', short: 'All' },
+            { value: 'own', label: 'Own choices', short: 'Own' },
           ]}
           hint="Own choices hides buys made right after new investor money arrived"
+        />
+        <Segmented<ViewMode>
+          ariaLabel="Charts or tables"
+          value={filters.view}
+          onChange={(v) => setFilter('view', v)}
+          options={[
+            { value: 'charts', label: 'Charts', short: '', icon: BarChart3 },
+            { value: 'tables', label: 'Tables', short: '', icon: Table2 },
+          ]}
+          hint="Show every card as a chart or as a table"
         />
       </div>
       <div className="flex w-full items-center gap-2 sm:contents">

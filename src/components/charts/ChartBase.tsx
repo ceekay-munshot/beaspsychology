@@ -17,6 +17,9 @@ export interface TipRow {
 export interface TipContent {
   title: string;
   color?: string;
+  /** ONE plain sentence that answers the question (shown first) */
+  lead?: string;
+  /** at most 3 label / value rows (extra rows are dropped) */
   rows: TipRow[];
   note?: string;
 }
@@ -27,7 +30,10 @@ export const TIP_WIDTH = 284;
 
 export function tooltipHtml(t: TipContent): string {
   const color = t.color ?? C.brand;
+  const lead = t.lead ? `<p style="margin:0 0 4px;font-size:12px;line-height:16px;font-weight:600;color:${C.ink};white-space:normal">${esc(t.lead)}</p>` : '';
   const rows = t.rows
+    .filter((r) => !r.heading)
+    .slice(0, 3)
     .map((r) =>
       r.heading
         ? `<div style="margin:6px 0 2px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${C.axis}">${esc(r.label)}</div>`
@@ -48,7 +54,7 @@ export function tooltipHtml(t: TipContent): string {
       <span style="width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.9);flex-shrink:0"></span>
       <span style="font-size:12px;font-weight:600;line-height:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.title)}</span>
     </div>
-    <div style="padding:8px 12px">${rows}${note}</div>
+    <div style="padding:8px 12px">${lead}${rows}${note}</div>
   </div>`;
 }
 
