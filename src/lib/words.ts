@@ -38,7 +38,8 @@ export const isDirect = (role: string | undefined) => role === ROLE.direct;
 export const ROLE_HINT = 'Direct = the company itself is the sector (E2E runs data centers). Indirect = it supplies or gains from it (Polycab makes the cables).';
 
 /* ---------- comparisons ---------- */
-export const RANDOM_DAY = 'On a random day';
+/** how often a condition happens on any day: what we'd get if we picked trading days at random */
+export const RANDOM_DAY = 'By pure luck';
 
 /** "Did better than the market by 12%" / "Did worse than the market by 8%" */
 export function vsMarket(x: number | null | undefined, dp = 0): string {

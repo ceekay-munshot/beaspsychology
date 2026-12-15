@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ShoppingBag, HandCoins, Sparkles, Gauge, ThumbsUp } from 'lucide-react';
+import { ShoppingBag, HandCoins, Gauge, ThumbsUp } from 'lucide-react';
 import type { AppData, Trade } from '../../lib/types';
 import { useAppState, useFilteredTrades } from '../../lib/state';
 import { C, type MarketKey } from '../../lib/palette';
 import { money, num, pct0, pct1 } from '../../lib/format';
-import { BUY_HABITS, SELL_HABITS, VERDICT_ICON, VERDICT_WORDS, type Side, type Verdict } from '../../lib/checklist';
-import { inTen } from '../../lib/metrics';
+import { BUY_HABITS, SELL_HABITS, type Side } from '../../lib/checklist';
 import { habitBars, habitModel, habitSkips, lightsModel, lightsTableRows, type HabitRow } from '../../lib/cardData';
 import { KIND_COLOR, kindInk, kindName, labelKind, RANDOM_DAY, type Kind } from '../../lib/words';
 import { Card, CardHeader } from '../../components/ui/Card';
-import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
+import { Chip, ChipStrip } from '../../components/ui/Banner';
+import { InsightsPanel } from '../../components/Insights';
 import { HabitBars, VERDICT_BAR } from '../../components/charts/HabitBars';
 import { HundredBar, type Segment } from '../../components/ui/HundredBar';
 import { Drawer } from '../../components/ui/Drawer';
@@ -28,7 +28,6 @@ const KIND_MEANING: Record<Kind, MeaningValue> = {
   ipo: { v: 'wait', text: 'No price before listing' },
 };
 const KIND_SAY: Record<Kind, string> = { good: 'came at a good time', mixed: 'were mixed', bad: 'came at a bad time', na: 'had too little data to score', ipo: 'was bought before the stock was listed' };
-const VERDICT_TONE: Record<Verdict, Tone> = { better: 'good', same: 'na', worse: 'bad' };
 const EXPLAIN: Record<string, string> = {
   'P/E': 'P/E = the price compared with yearly profit',
   'P/B': 'P/B = the price compared with what the company owns',
@@ -51,24 +50,9 @@ export default function BuysVsSells({ data }: { data: AppData }) {
   const buyModel = useMemo(() => habitModel(trades, data.baseRates, m, weight, 'Buy'), [trades, data.baseRates, m, weight]);
   const sellModel = useMemo(() => habitModel(trades, data.baseRates, m, weight, 'Sell'), [trades, data.baseRates, m, weight]);
 
-  // the strongest good habit (furthest above a random day) → banner
-  const banner = useMemo(() => {
-    let best: { text: string; gap: number } | null = null;
-    for (const [side, model] of [['Buy', buyModel], ['Sell', sellModel]] as const) {
-      model.forEach((r, i) => {
-        if (r.did == null || r.random == null || r.share.totalCount < 10) return;
-        const gap = r.did - r.random;
-        const short = (side === 'Buy' ? BUY_HABITS : SELL_HABITS)[i].short;
-        if (!best || gap > best.gap) best = { text: `${inTen(r.did)} ${side === 'Buy' ? 'buys' : 'sells'} came when ${short}`, gap };
-      });
-    }
-    return (best as { text: string } | null)?.text ?? 'Not enough trades in this view';
-  }, [buyModel, sellModel]);
-
   // timing score (same model for bars and table)
   const lm = useMemo(() => lightsModel(trades, m, weight), [trades, m, weight]);
   const lightRows = useMemo(() => lightsTableRows(lm), [lm]);
-  const goodPct = lightRows.find((r) => r.kind === 'good')?.buyPct ?? null;
   const segs = (side: Side): Segment[] =>
     (side === 'Buy' ? lm.buy : lm.sell)
       .filter((s) => s.value > 0 || ['good', 'mixed', 'bad'].includes(s.kind))
@@ -94,11 +78,10 @@ export default function BuysVsSells({ data }: { data: AppData }) {
 
   return (
     <div>
-      <AnswerBanner tab="checklist" text={banner} />
+      <InsightsPanel data={data} />
       <ChipStrip>
         <Chip icon={ShoppingBag} value={isCount ? num(buys.length) : money(buys.reduce((a, t) => a + amountOf(t), 0), filters.ccy)} label={isCount ? 'buys' : 'bought'} color={C.buy} />
         <Chip icon={HandCoins} value={isCount ? num(sells.length) : money(sells.reduce((a, t) => a + amountOf(t), 0), filters.ccy)} label={isCount ? 'sells' : 'sold'} color={C.sell} />
-        <Chip icon={Sparkles} value={pct0(goodPct)} label="of buys came at a good time" color={C.smart} />
       </ChipStrip>
 
       {/* side by side as charts; stacked full width as tables so every column fits */}
@@ -109,7 +92,7 @@ export default function BuysVsSells({ data }: { data: AppData }) {
 
       <PriceRangeCard data={data} />
 
-      <Card>
+      <Card id="proof-timing-score">
         <CardHeader icon={Gauge} title="Timing score" subtitle="Good time = most of our 6 signs said go · click to list" accent={C.mixed} right={<CardViewToggle value={lightView} onChange={setLightView} />} />
         <ChartOrTable
           view={lightView}
@@ -194,7 +177,7 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
     const r = model[i];
     const clause = habits[i].label.replace(/^(Bought|Sold) /, '');
     const tag = /\((P\/[EB])\)$/.exec(habits[i].label)?.[1];
-    const verdict = r.verdict ? ` That's ${VERDICT_WORDS[r.verdict].toLowerCase()}.` : '';
+    const verdict = r.verdict === 'better' ? ' So it’s a real habit.' : r.verdict === 'same' ? ' So it’s just luck, not a habit.' : r.verdict === 'worse' ? ' So we tend to do the opposite.' : '';
     const skipped = r.share.tooNew + r.share.noData;
     // P/E and P/B habits: how many of these trades were compared with a short history (under 3 or 5 years)
     const ck = key.replace(/^(cheap|pricey)_/, '') as 'pe_vs_3y' | 'pe_vs_5y' | 'pb_vs_3y' | 'pb_vs_5y';
@@ -204,10 +187,10 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
       title: habits[i].label.replace(/ \((VIX|P\/[EB])[^)]*\)$/, ''),
       color: r.verdict ? VERDICT_BAR[r.verdict] : C.na,
       lead: isCount
-        ? `${r.share.yesCount} of ${r.share.totalCount} ${word} were made ${clause}.${verdict}`
+        ? `${r.share.yesCount} of ${r.share.totalCount} ${word} (${pct0(r.did)}) were made ${clause}. By pure luck it would be ${pct0(r.random)}.${verdict}`
         : `${pct0(r.did)} of the money we ${side === 'Buy' ? 'bought' : 'sold'} went in ${clause}.${verdict}`,
       rows: [
-        { label: 'We did it', value: pct1(r.did), color: side === 'Buy' ? C.buy : C.sell },
+        { label: 'How often we did it', value: pct1(r.did), color: side === 'Buy' ? C.buy : C.sell },
         { label: RANDOM_DAY, value: pct1(r.random), color: C.ink },
         ...(extra ? [{ label: extra, muted: true }] : []),
       ],
@@ -225,7 +208,7 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
       <CardHeader
         icon={side === 'Buy' ? ShoppingBag : ThumbsUp}
         title={side === 'Buy' ? 'Our buying habits' : 'Our selling habits'}
-        subtitle="Higher than a random day = a good habit"
+        subtitle="Do we do these more often than pure luck would?"
         accent={side === 'Buy' ? C.buy : C.sell}
         right={<CardViewToggle value={view} onChange={setView} />}
       />
@@ -238,6 +221,7 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
             ariaLabel={side === 'Buy' ? 'Our buying habits' : 'Our selling habits'}
             rows={model}
             rowKey={(r) => r.key}
+            rowId={(r) => `proof-habit-${r.key}`}
             columns={[
               {
                 key: 'habit',
@@ -247,21 +231,14 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
               },
               {
                 key: 'did',
-                header: 'We did it',
-                info: `Share of our ${isCount ? word : 'money'} that followed this habit`,
+                header: 'How often we did it',
+                info: `Share of our ${word} that followed this habit`,
                 align: 'right',
                 sort: (r) => r.did,
                 cell: (r) => <Num main={pct1(r.did)} sub={isCount ? `${r.share.yesCount} of ${r.share.totalCount}` : money(r.share.yes, ccy)} color={r.verdict === 'better' ? '#15803D' : r.verdict === 'worse' ? '#B91C1C' : C.ink} />,
               },
-              { key: 'random', header: RANDOM_DAY, info: 'How often this was true across all trading days, as if we picked days by chance', align: 'right', sort: (r) => r.random, cell: (r) => <Num main={pct1(r.random)} color={C.slate} /> },
-              {
-                key: 'verdict',
-                header: 'Verdict',
-                info: 'Better or worse than chance = at least 5 points above or below a random day',
-                sort: (r) => (r.did != null && r.random != null ? r.did - r.random : null),
-                cell: (r) => (r.verdict ? <TChip tone={VERDICT_TONE[r.verdict]}>{`${VERDICT_ICON[r.verdict]} ${VERDICT_WORDS[r.verdict]}`}</TChip> : <span className="text-grey">—</span>),
-              },
-              meaningCol<HabitRow>((r) => (r.verdict === 'better' ? { v: 'good', text: r.good } : r.verdict === 'worse' ? { v: 'bad', text: r.bad } : r.verdict === 'same' ? { v: 'same', text: 'No real pattern either way' } : null)),
+              { key: 'random', header: RANDOM_DAY, info: 'How often this would have happened if we had bought or sold on random days', align: 'right', sort: (r) => r.random, cell: (r) => <Num main={pct1(r.random)} color={C.slate} /> },
+              meaningCol<HabitRow>(habitMeaning, 'Real habit = at least 5 points more often than pure luck. Opposite = at least 5 points less'),
             ]}
           />
         }
@@ -269,4 +246,13 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
       {skipLine && <p className="mt-3 text-label text-grey">{skipLine}</p>}
     </Card>
   );
+}
+
+/** "✅ Real habit: 16 points above luck" / "➖ Just luck, not a habit" / "❌ Opposite: 9 points below luck" */
+function habitMeaning(r: HabitRow): MeaningValue | null {
+  if (!r.verdict || r.did == null || r.random == null) return null;
+  const pts = Math.round(Math.abs(r.did - r.random));
+  if (r.verdict === 'better') return { v: 'good', text: `Real habit: ${pts} points above luck` };
+  if (r.verdict === 'worse') return { v: 'bad', text: `Opposite: ${pts} points below luck` };
+  return { v: 'same', text: 'Just luck, not a habit' };
 }

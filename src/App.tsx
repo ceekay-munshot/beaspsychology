@@ -10,6 +10,7 @@ import { ControlBar } from './components/ControlBar';
 import { Tabs } from './components/ui/Tabs';
 import { Pill } from './components/ui/Card';
 import { PageSkeleton, ErrorState } from './components/ui/States';
+import { ProofScroller } from './components/Insights';
 const BuysVsSells = lazy(() => import('./tabs/checklist/BuysVsSells'));
 const WhatNext = lazy(() => import('./tabs/timing/WhatNext'));
 const MarketMoney = lazy(() => import('./tabs/market/MarketMoney'));
@@ -53,6 +54,7 @@ export default function App() {
         {state.status === 'loading' && <PageSkeleton />}
         {state.status === 'error' && <ErrorState message={state.error} />}
         {data && <View data={data} />}
+        <ProofScroller />
       </main>
     </div>
   );

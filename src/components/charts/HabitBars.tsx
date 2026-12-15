@@ -1,5 +1,6 @@
-// One horizontal bar per good habit (higher = better), with a thin marker for "random day".
-// Bar colour: green = better than chance, grey = about the same, red = worse than chance.
+// One horizontal bar per good habit (higher = better), with a thin marker for "pure luck":
+// how often it would have happened if we had picked days at random.
+// Bar colour: green = a real habit, grey = just luck, red = we tend to do the opposite.
 import { useRef, useState } from 'react';
 import { C } from '../../lib/palette';
 import { pct0, pct1 } from '../../lib/format';
@@ -26,8 +27,9 @@ export function HabitBars({ rows, tip, ariaLabel }: { rows: HabitBar[]; tip: (ke
         return (
           <div
             key={r.key}
+            id={`proof-habit-${r.key}`}
             role="listitem"
-            aria-label={`${r.label}: ${pct1(r.value)}, random day ${pct1(r.marker)}`}
+            aria-label={`${r.label}: ${pct1(r.value)}, by pure luck ${pct1(r.marker)}`}
             className="cursor-default rounded-lg px-1 py-1 transition-colors hover:bg-canvas"
             onMouseMove={(e) => setHover({ x: e.clientX, y: e.clientY, content: tip(r.key) })}
           >
@@ -44,7 +46,7 @@ export function HabitBars({ rows, tip, ariaLabel }: { rows: HabitBar[]; tip: (ke
             {r.marker != null && (
               <div className="relative h-4">
                 <span className="tnum absolute top-0.5 whitespace-nowrap text-label text-grey" style={markerLabelPos(r.marker)}>
-                  random day {pct0(r.marker)}
+                  luck {pct0(r.marker)}
                 </span>
               </div>
             )}
@@ -56,7 +58,7 @@ export function HabitBars({ rows, tip, ariaLabel }: { rows: HabitBar[]; tip: (ke
   );
 }
 
-/** Keep the "random day" label under its marker without running off either edge. */
+/** Keep the "luck" label under its marker without running off either edge. */
 function markerLabelPos(p: number): React.CSSProperties {
   if (p < 15) return { left: 0 };
   if (p > 85) return { right: 0 };

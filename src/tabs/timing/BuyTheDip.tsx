@@ -86,7 +86,7 @@ export function PriceRangeCard({ data }: { data: AppData }) {
   });
 
   return (
-    <Card className="mb-4">
+    <Card className="mb-4" id="proof-price-range">
       <CardHeader icon={Gauge} title="Where was the price when we traded?" subtitle="Compared with 3 months before and after each trade" accent={C.buy} />
       <ChartOrTable
         view={rangeView}

@@ -92,6 +92,7 @@ export function DataTable<R>({
   maxRows = 12,
   initialSort,
   onRowClick,
+  rowId,
   minHeight,
   empty = 'Nothing to show for these filters',
   ariaLabel,
@@ -102,6 +103,8 @@ export function DataTable<R>({
   maxRows?: number;
   initialSort?: { key: string; dir: 1 | -1 };
   onRowClick?: (r: R) => void;
+  /** optional element id per row, so an insight link can jump to it */
+  rowId?: (r: R) => string;
   minHeight?: number;
   empty?: string;
   ariaLabel?: string;
@@ -159,7 +162,7 @@ export function DataTable<R>({
             {shown.map((r, i) => {
               const bg = i % 2 ? '#F8FAFC' : '#FFFFFF';
               return (
-                <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={`transition-colors ${onRowClick ? 'cursor-pointer hover:bg-brand/[0.06]' : ''}`} style={{ background: bg }}>
+                <tr key={rowKey(r)} id={rowId?.(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={`transition-colors ${onRowClick ? 'cursor-pointer hover:bg-brand/[0.06]' : ''}`} style={{ background: bg }}>
                   {columns.map((c, ci) => {
                     const v = c.bar?.value(r);
                     const w = v != null && c.bar!.max > 0 ? Math.max(0, Math.min(100, (Math.abs(v) / c.bar!.max) * 100)) : 0;
