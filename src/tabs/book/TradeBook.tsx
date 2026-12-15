@@ -502,7 +502,6 @@ function exportXlsx(rows: Trade[], m: 'smallcap250' | 'nifty50' | 'midcap150', c
     ...(['3m', '6m', '12m'] as HorizonKey[]).flatMap((x) => [`Stock move after ${H_LABEL[x]} (%)`, `${marketName} move after ${H_LABEL[x]} (%)`, `Better (+) or worse (−) than the market after ${H_LABEL[x]} (points)`]),
     NEW_MONEY,
     'Notes',
-    'Our own decision',
   ];
   const data = rows.map((t) => {
     const s = signsOf(t, m);
@@ -530,10 +529,9 @@ function exportXlsx(rows: Trade[], m: 'smallcap250' | 'nifty50' | 'midcap150', c
       }),
       t.new_money ? 'Yes' : 'No',
       t.tags.map((g) => plainTag(g.kind, g.text)).join('; '),
-      t.own_choice ? 'Yes' : 'No',
     ];
   });
   import('../../lib/xlsx').then(({ downloadXlsx }) =>
-    downloadXlsx(`Beas all trades ${new Date().toISOString().slice(0, 10)}.xlsx`, 'All trades', header, data, [12, 24, 12, 10, 14, 10, 14, 20, 16, 16, 14, 16, 14, 16, 8, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 28, 10])
+    downloadXlsx(`Beas all trades ${new Date().toISOString().slice(0, 10)}.xlsx`, 'All trades', header, data, [12, 24, 12, 10, 14, 10, 14, 20, 16, 16, 14, 16, 14, 16, 8, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 28])
   );
 }

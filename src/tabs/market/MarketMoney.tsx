@@ -188,7 +188,7 @@ export default function MarketMoney({ data }: { data: AppData }) {
     <div>
       <AnswerBanner tab="mood" text={banner} />
       <ChipStrip>
-        <Chip icon={BadgeDollarSign} value={num(newMoneyBuys)} label={filters.scope === 'own' ? 'buys made with new investor money (hidden now)' : 'buys made with new investor money'} color={X.moneyIn} />
+        <Chip icon={BadgeDollarSign} value={num(newMoneyBuys)} label="buys made with new investor money" color={X.moneyIn} />
         <Chip icon={forcedSells ? ShieldAlert : ShieldCheck} value={forcedSells ? num(forcedSells) : 'No'} label="sells were forced by investors taking money out" color={forcedSells ? C.risky : C.smart} />
       </ChipStrip>
       <Card>

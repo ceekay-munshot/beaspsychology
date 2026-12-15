@@ -1,5 +1,5 @@
 import { CalendarRange, BarChart3, Table2 } from 'lucide-react';
-import { useAppState, type Scope, type ViewMode } from '../lib/state';
+import { useAppState, type ViewMode } from '../lib/state';
 import { Dropdown, Segmented, type Option } from './ui/Controls';
 import { MARKET_COLOR, type MarketKey } from '../lib/palette';
 
@@ -11,11 +11,11 @@ const MARKET_OPTS: Option<MarketKey>[] = [
 
 /**
  * Sticky global controls. Every view reads these through useFilteredTrades().
- * Desktop: one row (market on the right). Phone: two tidy full-width rows, no sideways scroll.
+ * One row on every screen: year, charts or tables, and the market to compare with (on the right).
  */
 export function ControlBar({ years }: { years: number[] }) {
   const { filters, setFilter } = useAppState();
-  const yearOpts: Option[] = [{ value: 'all', label: 'All years' }, ...years.map((y) => ({ value: String(y), label: String(y) }))];
+  const yearOpts: Option[] = [{ value: 'all', label: 'All years', short: 'All' }, ...years.map((y) => ({ value: String(y), label: String(y), short: String(y) }))];
   return (
     <div className="flex flex-wrap items-center gap-2 py-2">
       <div className="flex w-full items-center gap-2 sm:contents">
@@ -24,18 +24,8 @@ export function ControlBar({ years }: { years: number[] }) {
           value={String(filters.year)}
           options={yearOpts}
           onChange={(v) => setFilter('year', v === 'all' ? 'all' : Number(v))}
-          className="min-w-0 flex-1 sm:w-[132px] sm:flex-none"
+          className="w-[96px] flex-none sm:w-[132px]"
           icon={<CalendarRange size={15} className="shrink-0 text-grey" />}
-        />
-        <Segmented<Scope>
-          ariaLabel="Which trades"
-          value={filters.scope}
-          onChange={(v) => setFilter('scope', v)}
-          options={[
-            { value: 'all', label: 'All trades', short: 'All' },
-            { value: 'own', label: 'Only our own decisions', short: 'Own' },
-          ]}
-          hint="Hides buys made with new investor money right after it arrived"
         />
         <Segmented<ViewMode>
           ariaLabel="Charts or tables"
@@ -47,8 +37,6 @@ export function ControlBar({ years }: { years: number[] }) {
           ]}
           hint="Show every card as a chart or as a table"
         />
-      </div>
-      <div className="flex w-full items-center gap-2 sm:contents">
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:ml-auto sm:flex-none">
           <span className="hidden text-label font-semibold uppercase tracking-wide text-grey lg:inline">Market</span>
           <Dropdown ariaLabel="Market" value={filters.market} options={MARKET_OPTS} onChange={(v) => setFilter('market', v)} className="min-w-0 flex-1 sm:w-[216px] sm:flex-none" />
