@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Layers, X as XIcon, Flag, Gauge, FastForward } from 'lucide-react';
 import type { ThemesFile } from '../../lib/types';
 import type { MarketKey } from '../../lib/palette';
@@ -9,14 +9,18 @@ import { Card, CardHeader } from '../../components/ui/Card';
 import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip } from '../../lib/echartsTheme';
 import type { TipRow } from '../../components/charts/ChartBase';
-import { STAGE_COLOR, peakLine, type Stage, type ThemeStat } from './useThemes';
+import { DataTable, Chip as TChip, LABEL_TONE, type Tone } from '../../components/ui/DataTable';
+import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
+import { STAGE_COLOR, STAGE_OF, peakLine, type Stage, type ThemeStat } from './useThemes';
 
 const STAGES: Stage[] = ['Early', 'Middle', 'Near the top'];
+const STAGE_TONE: Record<Stage, Tone> = { Early: 'good', Middle: 'mixed', 'Near the top': 'bad' };
 
 /** Detail card for one theme: basket line, official index, our trades, the peak; plus up to 3 mini cards. */
 export function ThemeDetail({ stat, file, market, ccy, isCount, year, onClose }: { stat: ThemeStat; file: ThemesFile; market: MarketKey; ccy: 'inr' | 'usd'; isCount: boolean; year: 'all' | number; onClose?: () => void }) {
   const t = stat.theme;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
+  const [view, setView] = useCardView();
   const option = useMemo(() => {
     const b = t.basket;
     const first = b[0]?.[0] ?? '2021-01-01';
@@ -47,8 +51,12 @@ export function ThemeDetail({ stat, file, market, ccy, isCount, year, onClose }:
         const off = arr.find((x) => t.official && x.seriesName === t.official.name);
         const rows: TipRow[] = [{ label: 'Theme basket', value: num(base.value[1], 1), color: t.color }];
         if (off) rows.push({ label: t.official!.name, value: num(off.value[1], 1), color: C.slate });
-        for (const x of ts.slice(0, 6)) rows.push({ label: `${x.side === 'Buy' ? '▲ Bought' : '▼ Sold'} ${nameOf(x.company)}`, value: money(ccy === 'usd' ? x.value_usd : x.value_inr, ccy), color: x.side === 'Buy' ? C.buy : C.sell });
-        return { title: `Week to ${dateLabel(d)}`, color: ts[0] ? (ts[0].side === 'Buy' ? C.buy : C.sell) : t.color, rows, note: peak && d === peak.date ? '★ Theme peak' : undefined };
+        const big = [...ts].sort((a, c) => c.value_usd - a.value_usd)[0];
+        if (big) rows.push({ label: `${big.side === 'Buy' ? '▲ Bought' : '▼ Sold'} ${nameOf(big.company)}`, value: money(ccy === 'usd' ? big.value_usd : big.value_inr, ccy), color: big.side === 'Buy' ? C.buy : C.sell });
+        const nb = ts.filter((x) => x.side === 'Buy').length;
+        const ns = ts.length - nb;
+        const lead = ts.length ? `We made ${[nb ? `${nb} buy${nb === 1 ? '' : 's'}` : '', ns ? `${ns} sell${ns === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ')} in this theme that week.` : undefined;
+        return { title: dateLabel(d), color: ts[0] ? (ts[0].side === 'Buy' ? C.buy : C.sell) : t.color, lead, rows, note: peak && d === peak.date ? '★ Theme peak' : undefined };
       }),
       xAxis: { type: 'time', min: first, max: last, splitNumber: narrow ? 4 : 7, axisLabel: { hideOverlap: true } },
       yAxis: { type: 'value', scale: true, splitNumber: 4 },
@@ -87,16 +95,24 @@ export function ThemeDetail({ stat, file, market, ccy, isCount, year, onClose }:
         title={t.name}
         subtitle={`Basket of ${t.basket_size} companies · each day moves by their average`}
         right={
-          onClose && (
-            <button onClick={onClose} aria-label="Close theme detail" className="grid h-8 w-8 place-items-center rounded-lg border border-black/10 bg-white text-slate-600 hover:border-brand/40">
-              <XIcon size={15} />
-            </button>
-          )
+          <div className="flex items-center gap-2">
+            <CardViewToggle value={view} onChange={setView} />
+            {onClose && (
+              <button onClick={onClose} aria-label="Close theme detail" className="grid h-8 w-8 place-items-center rounded-lg border border-black/10 bg-white text-slate-600 hover:border-brand/40">
+                <XIcon size={15} />
+              </button>
+            )}
+          </div>
         }
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <div className="lg:col-span-3">
-          <EChart option={option} height={narrow ? 280 : 320} ariaLabel={`${t.name} theme basket with our trades`} />
+          <ChartOrTable
+            view={view}
+            minHeight={narrow ? 280 : 320}
+            chart={<EChart option={option} height={narrow ? 280 : 320} ariaLabel={`${t.name} theme basket with our trades`} />}
+            table={<ThemeTrades stat={stat} file={file} market={market} />}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Mini icon={Gauge} title="When we bought" color={t.color}>
@@ -134,6 +150,40 @@ export function ThemeDetail({ stat, file, market, ccy, isCount, year, onClose }:
         </div>
       </div>
     </Card>
+  );
+}
+
+/** Table view: our trades in this theme. */
+function ThemeTrades({ stat, file, market }: { stat: ThemeStat; file: ThemesFile; market: MarketKey }) {
+  const stageOf = useMemo(() => {
+    const m = new Map<string, Stage>();
+    for (const mem of stat.theme.members) for (const x of file.stocks[mem.symbol]?.trades ?? []) if (x.band) m.set(x.id, STAGE_OF[x.band]);
+    return m;
+  }, [stat.theme, file]);
+  return (
+    <DataTable
+      ariaLabel={`Our trades in ${stat.theme.name}`}
+      rows={stat.trades}
+      rowKey={(x) => x.id}
+      initialSort={{ key: 'date', dir: -1 }}
+      columns={[
+        { key: 'date', header: 'Date', sort: (x) => x.trade_date, cell: (x) => <span className="tnum whitespace-nowrap">{dateLabel(x.trade_date)}</span> },
+        { key: 'stock', header: 'Stock', sort: (x) => x.name, cell: (x) => <span className="whitespace-nowrap font-semibold text-ink">{x.name}</span> },
+        { key: 'side', header: 'Buy/Sell', sort: (x) => x.side, cell: (x) => <TChip tone={x.side === 'Buy' ? 'buy' : 'sell'}>{x.side}</TChip> },
+        {
+          key: 'stage',
+          header: 'Theme at that moment',
+          info: 'Where the theme stood in its own price range on that day',
+          cell: (x): ReactNode => {
+            const st = stageOf.get(x.id);
+            if (!st) return <span className="text-grey">—</span>;
+            const tone: Tone = x.side === 'Buy' ? STAGE_TONE[st] : st === 'Near the top' ? 'good' : st === 'Early' ? 'bad' : 'mixed';
+            return <TChip tone={tone}>{st}</TChip>;
+          },
+        },
+        { key: 'label', header: 'Label', sort: (x) => x.label[market].score ?? -1, cell: (x) => <TChip tone={LABEL_TONE[x.label[market].label]}>{x.label[market].text}</TChip> },
+      ]}
+    />
   );
 }
 

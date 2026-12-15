@@ -10,6 +10,8 @@ import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
 import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip } from '../../lib/echartsTheme';
 import { Drawer } from '../../components/ui/Drawer';
+import { DataTable, Num } from '../../components/ui/DataTable';
+import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 import { ThemeDetail } from './ThemeDetail';
 import { STAGE_COLOR, useThemeStats, useThemesFile } from './useThemes';
 
@@ -25,33 +27,40 @@ export default function MainOrSide({ data }: { data: AppData }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [review, setReview] = useState(false);
   const selected = stats.find((s) => s.theme.name === picked) ?? null;
+  const [view, setView] = useCardView();
 
   const mainW = stats.reduce((a, s) => a + s.mainW, 0);
   const sideW = stats.reduce((a, s) => a + s.sideW, 0);
   const mainPct = mainW + sideW ? (mainW / (mainW + sideW)) * 100 : null;
   const sideOnly = stats.filter((s) => s.buys.length && s.mainW === 0).length;
-  const fmtW = (v: number) => (isCount ? num(v) : money(v, filters.ccy));
 
+  const roleRows = useMemo(
+    () =>
+      [true, false].map((main) => {
+        const list = stats.flatMap((s) => s.buys).filter((t) => (file?.stocks[t.company]?.role === 'Main player') === main);
+        const by = new Map<string, number>();
+        for (const t of list) by.set(t.name, (by.get(t.name) ?? 0) + amountOf(t));
+        return { main, n: list.length, amt: list.reduce((a, t) => a + amountOf(t), 0), wv: list.reduce((a, t) => a + w(t), 0), top: [...by].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null };
+      }),
+    [stats, file, amountOf, w]
+  );
+  const allBuys = roleRows.reduce((a, r) => a + r.n, 0);
   const donut = useMemo(
     () => ({
       legend: { data: ['Main players', 'Side players'], top: 0 },
       tooltip: htmlTooltip((p) => {
         const q = p as { name: string; value: number; percent: number };
         const main = q.name === 'Main players';
-        const list = stats.flatMap((s) => s.buys).filter((t) => (file?.stocks[t.company]?.role === 'Main player') === main);
-        const by = new Map<string, number>();
-        for (const t of list) by.set(t.name, (by.get(t.name) ?? 0) + w(t));
-        const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const r = roleRows.find((x) => x.main === main)!;
         return {
           title: q.name,
           color: main ? MAIN : '#94A3B8',
+          lead: `${r.n} of ${allBuys} buys went to ${main ? 'main players, the leaders of each theme' : 'side players, the suppliers and smaller names'}.`,
           rows: [
-            { label: isCount ? 'Buys' : 'Bought', value: fmtW(q.value), color: main ? MAIN : SIDE },
-            { label: 'Share of our buying', value: pct1(q.percent) },
-            { label: 'Biggest', heading: true },
-            ...top.map(([n, v]) => ({ label: n, value: fmtW(v) })),
+            { label: isCount ? 'Share of buys' : 'Share of money', value: pct1(q.percent), color: main ? MAIN : SIDE },
+            { label: 'Amount', value: money(r.amt, filters.ccy) },
+            ...(r.top ? [{ label: 'Biggest', value: r.top }] : []),
           ],
-          note: main ? 'Leaders of each theme story' : 'Suppliers and smaller names that follow the leaders',
         };
       }, 'item'),
       series: [
@@ -72,7 +81,7 @@ export default function MainOrSide({ data }: { data: AppData }) {
       ],
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mainW, sideW, mainPct, stats, file, isCount, filters.ccy]
+    [mainW, sideW, mainPct, roleRows, allBuys, isCount, filters.ccy]
   );
 
   if (err) return <p className="py-16 text-center text-body text-grey">Couldn’t load themes ({err}).</p>;
@@ -104,8 +113,25 @@ export default function MainOrSide({ data }: { data: AppData }) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="flex flex-col">
-          <CardHeader icon={PieChart} title="Main or side players?" subtitle={isCount ? 'Share of our buys' : 'Share of money we bought'} accent={MAIN} />
-          <EChart option={donut} height={260} ariaLabel="Buying split between main and side players" />
+          <CardHeader icon={PieChart} title="Main or side players?" subtitle={isCount ? 'Share of our buys' : 'Share of money we bought'} accent={MAIN} right={<CardViewToggle value={view} onChange={setView} />} />
+          <ChartOrTable
+            view={view}
+            minHeight={260}
+            chart={<EChart option={donut} height={260} ariaLabel="Buying split between main and side players" />}
+            table={
+              <DataTable
+                ariaLabel="Main or side players"
+                rows={roleRows}
+                rowKey={(r) => (r.main ? 'main' : 'side')}
+                columns={[
+                  { key: 'role', header: 'Role', info: 'Main = the theme is its core business; Side = it gains from the theme', cell: (r) => <span className="inline-flex items-center gap-2 whitespace-nowrap font-semibold text-ink"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: r.main ? MAIN : SIDE }} />{r.main ? 'Main players' : 'Side players'}</span>, total: <span className="font-bold">All buys</span> },
+                  { key: 'n', header: 'Buy trades', align: 'right', cell: (r) => <span className="tnum">{num(r.n)}</span>, total: <span className="tnum font-bold">{num(allBuys)}</span> },
+                  { key: 'amt', header: 'Amount', align: 'right', cell: (r) => <span className="tnum">{money(r.amt, filters.ccy)}</span>, total: <span className="tnum font-bold">{money(roleRows.reduce((a, r) => a + r.amt, 0), filters.ccy)}</span> },
+                  { key: 'share', header: 'Share', info: isCount ? 'Share of our buy trades' : 'Share of money we bought', align: 'right', bar: { value: (r) => (mainW + sideW ? (r.wv / (mainW + sideW)) * 100 : null), max: 100, color: (r) => (r.main ? MAIN : '#94A3B8') }, cell: (r) => <Num main={pct1(mainW + sideW ? (r.wv / (mainW + sideW)) * 100 : null)} />, total: <span className="tnum font-bold">100%</span> },
+                ]}
+              />
+            }
+          />
           <div className="mt-2 border-t border-black/[0.06] pt-4">
             <div className="mb-2 text-label font-semibold uppercase tracking-wide text-grey">By theme · main vs side</div>
             <div className="space-y-2">

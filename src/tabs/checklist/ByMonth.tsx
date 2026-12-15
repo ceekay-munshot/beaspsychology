@@ -2,14 +2,14 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ShoppingBag, HandCoins, Flame, BarChart3 } from 'lucide-react';
 import type { AppData, Trade } from '../../lib/types';
 import { useFilteredTrades } from '../../lib/state';
-import { C, MARKET_COLOR, ramp, rampText } from '../../lib/palette';
-import { MONTHS, MONTHS_LONG, money, num, move, monthLabel } from '../../lib/format';
+import { C, ramp, rampText } from '../../lib/palette';
+import { MONTHS, MONTHS_LONG, money, num, monthLabel } from '../../lib/format';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
 import { Segmented } from '../../components/ui/Controls';
 import { ScrollFade } from '../../components/ui/ScrollFade';
 import { MoveRight } from 'lucide-react';
-import { FloatingTooltip, type TipContent, type TipRow } from '../../components/charts/ChartBase';
+import { FloatingTooltip, type TipContent } from '../../components/charts/ChartBase';
 import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip, thinInterval, focusSeries } from '../../lib/echartsTheme';
 import { aggregate, topCompanies, marketMove, type MonthAgg } from './monthly';
@@ -53,36 +53,24 @@ export default function ByMonth({ data }: { data: AppData }) {
       const a = agg.get(`${y}-${m}`);
       const b = a?.buy ?? { count: 0, amount: 0 };
       const s = a?.sell ?? { count: 0, amount: 0 };
-      const rows: TipRow[] = [
-        { label: 'Buys', value: `${b.count} · ${money(b.amount, filters.ccy)}`, color: C.buy },
-        { label: 'Sells', value: `${s.count} · ${money(s.amount, filters.ccy)}`, color: C.sell },
-      ];
-      const top = topCompanies(a, 5);
-      if (top.length) {
-        rows.push({ label: 'Most traded', heading: true });
-        for (const c of top) {
-          const n = c.buys + c.sells;
-          rows.push({
-            label: c.name,
-            value: `${n} trade${n === 1 ? '' : 's'} · ${money(c.amount, filters.ccy)}`,
-            color: c.sells === 0 ? C.buy : c.buys === 0 ? C.sell : C.axis,
-          });
-        }
-      }
       const mv = marketMove(data.market, filters.market, y, m);
-      rows.push({ label: m === 0 ? 'Market that year' : 'Market that month', heading: true });
-      rows.push({ label: MARKET_NAME[filters.market], value: move(mv), color: MARKET_COLOR[filters.market] });
-      // tagged trades (IPO, special deal) and the Own-choices reminder go in the dashed note
-      const notes = [...new Set(a?.notes ?? [])];
-      if (filters.scope === 'own') notes.push('Own choices only: buys right after new money are hidden');
+      const when = m === 0 ? 'that year' : 'that month';
+      const mkt = mv == null ? '' : ` ${MARKET_NAME[filters.market].replace('Nifty ', '')} ${mv >= 0 ? 'rose' : 'fell'} ${Math.abs(mv).toFixed(1)}% ${when}.`;
+      const top = topCompanies(a, 1)[0];
+      const tags = [...new Set(a?.notes ?? [])];
       return {
         title: m === 0 ? `${y} · whole year` : `${MONTHS_LONG[m - 1]} ${y}`,
         color: side === 'Buy' ? C.buy : C.sell,
-        rows,
-        note: notes.length ? notes.join(' · ') : undefined,
+        lead: `${b.count} buy${b.count === 1 ? '' : 's'} and ${s.count} sell${s.count === 1 ? '' : 's'}.${mkt}`,
+        rows: [
+          { label: 'Bought', value: money(b.amount, filters.ccy), color: C.buy },
+          { label: 'Sold', value: money(s.amount, filters.ccy), color: C.sell },
+          ...(top ? [{ label: 'Most traded', value: top.name }] : []),
+        ],
+        note: tags.length ? tags[0] + (tags.length > 1 ? ` (+${tags.length - 1} more)` : '') : undefined,
       };
     },
-    [agg, data.market, filters.ccy, filters.market, filters.scope]
+    [agg, data.market, filters.ccy, filters.market]
   );
 
   // stat chips (max 3)

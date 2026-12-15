@@ -12,6 +12,8 @@ export interface CheckRow {
   cond: string;
   /** shortest form, for the ≤10-word answer banner */
   short: string;
+  /** plain clause for hover sentences: "…were made when {say}" */
+  say: string;
   pred: (t: Trade, m: MarketKey) => boolean | null;
   reason: (t: Trade, m: MarketKey) => string | undefined;
   normal: (br: BaseRates, m: MarketKey) => number | null;
@@ -22,6 +24,7 @@ const v = (c: { value: boolean | null } | undefined) => (c ? c.value : null);
 export const CHECK_ROWS: CheckRow[] = [
   {
     key: 'above_100d',
+    say: 'the price was above its 100-day average',
     short: 'the price had run up',
     group: 'Price trend',
     label: 'Above 100-day average price',
@@ -32,6 +35,7 @@ export const CHECK_ROWS: CheckRow[] = [
   },
   {
     key: 'above_200d',
+    say: 'the price was above its 200-day average',
     short: 'the price had run up',
     group: 'Price trend',
     label: 'Above 200-day average price',
@@ -42,6 +46,7 @@ export const CHECK_ROWS: CheckRow[] = [
   },
   {
     key: 'pe_vs_3y',
+    say: 'the price tag (P/E) was above its 3-year average',
     short: 'the stock was pricey',
     group: 'Price tag',
     label: 'Price tag (P/E) above 3-yr average',
@@ -52,6 +57,7 @@ export const CHECK_ROWS: CheckRow[] = [
   },
   {
     key: 'pb_vs_3y',
+    say: 'price-to-book (P/B) was above its 3-year average',
     short: 'the stock was pricey',
     group: 'Price tag',
     label: 'Price-to-book (P/B) above 3-yr average',
@@ -62,6 +68,7 @@ export const CHECK_ROWS: CheckRow[] = [
   },
   {
     key: 'pe_vs_5y',
+    say: 'the price tag (P/E) was above its 5-year average',
     short: 'the stock was pricey',
     group: 'Price tag',
     label: 'Price tag (P/E) above 5-yr average',
@@ -72,6 +79,7 @@ export const CHECK_ROWS: CheckRow[] = [
   },
   {
     key: 'pb_vs_5y',
+    say: 'price-to-book (P/B) was above its 5-year average',
     short: 'the stock was pricey',
     group: 'Price tag',
     label: 'Price-to-book (P/B) above 5-yr average',
@@ -82,6 +90,7 @@ export const CHECK_ROWS: CheckRow[] = [
   },
   {
     key: 'vix_above_15',
+    say: 'the fear meter was above 15',
     short: 'the market was scared',
     group: 'Market mood',
     label: 'Fear meter (VIX) above 15',
@@ -92,6 +101,7 @@ export const CHECK_ROWS: CheckRow[] = [
   },
   {
     key: 'vix_below_15',
+    say: 'the fear meter was below 15',
     short: 'the market was calm',
     group: 'Market mood',
     label: 'Fear meter (VIX) below 15',
@@ -105,6 +115,7 @@ export const CHECK_ROWS: CheckRow[] = [
   },
   {
     key: 'market_up_3m',
+    say: 'the market had risen over the 3 months before',
     short: 'the market had risen',
     group: 'Market mood',
     label: 'Market rose in the 3 months before',

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, type LucideIcon } from 'lucide-react';
 import { C } from '../../lib/palette';
 
 export interface Option<T extends string = string> {
@@ -129,34 +129,51 @@ export function Dropdown<T extends string>({
   );
 }
 
-/** Segmented toggle. `hint` shows a small hover card under the control. */
+/** Segmented toggle. `hint` shows a small hover card; options may carry an icon and a shorter phone label. */
 export function Segmented<T extends string>({
   value,
   options,
   onChange,
   hint,
+  iconOnly = false,
   ariaLabel,
+  size = 'md',
 }: {
   value: T;
-  options: Option<T>[];
+  options: (Option<T> & { icon?: LucideIcon })[];
   onChange: (v: T) => void;
   hint?: string;
   ariaLabel?: string;
+  size?: 'md' | 'sm';
+  /** icons only at every width (the label stays as the button's name and hover title) */
+  iconOnly?: boolean;
 }) {
+  const h = size === 'sm' ? 'h-8' : 'h-9';
   const control = (
-    <div role="radiogroup" aria-label={ariaLabel} className="inline-flex h-9 shrink-0 items-center rounded-xl border border-black/10 bg-canvas p-0.5">
+    <div role="radiogroup" aria-label={ariaLabel} className={`inline-flex ${h} shrink-0 items-center rounded-xl border border-black/10 bg-canvas p-0.5`}>
       {options.map((o) => {
         const active = o.value === value;
+        const Icon = o.icon;
         return (
           <button
             key={o.value}
             role="radio"
             aria-checked={active}
+            aria-label={o.label}
+            title={o.label}
             onClick={() => onChange(o.value)}
-            className={`h-full whitespace-nowrap rounded-lg px-2.5 text-ctl font-semibold transition sm:px-3 ${active ? 'bg-white shadow-sm' : 'text-grey hover:text-ink'}`}
+            className={`inline-flex h-full items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 font-semibold transition sm:px-3 ${size === 'sm' ? 'text-body' : 'text-ctl'} ${active ? 'bg-white shadow-sm' : 'text-grey hover:text-ink'}`}
             style={active ? { color: o.color ?? C.brand } : undefined}
           >
-            {o.label}
+            {Icon && <Icon size={size === 'sm' ? 13 : 14} strokeWidth={2.3} />}
+            {iconOnly && Icon ? null : o.short != null ? (
+              <>
+                {o.short && <span className="sm:hidden">{o.short}</span>}
+                <span className="hidden sm:inline">{o.label}</span>
+              </>
+            ) : (
+              <span>{o.label}</span>
+            )}
           </button>
         );
       })}

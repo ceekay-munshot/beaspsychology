@@ -3,14 +3,15 @@ import { TrendingUp, Scale } from 'lucide-react';
 import type { AppData, Trade } from '../../lib/types';
 import { useFilteredTrades } from '../../lib/state';
 import { C, MARKET_COLOR, alpha } from '../../lib/palette';
-import { dateLabel, money, moneyAxis, move, num, pct0, pct1, MONTHS_LONG } from '../../lib/format';
+import { money, moneyAxis, move, num, pct0, pct1, MONTHS, MONTHS_LONG } from '../../lib/format';
 import { runs, shareOf, smoothRuns, yearWindow } from '../../lib/metrics';
-import { plainLine } from '../../lib/checklist';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { AnswerBanner } from '../../components/ui/Banner';
 import { EChart } from '../../components/charts/EChart';
 import { Butterfly, type ButterflyRow } from '../../components/charts/Butterfly';
-import { htmlTooltip } from '../../lib/echartsTheme';
+import { htmlTooltip, panelLabel } from '../../lib/echartsTheme';
+import { DataTable, Num, Chip as TChip } from '../../components/ui/DataTable';
+import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 import type { TipContent } from '../../components/charts/ChartBase';
 import { isoFromAxis, linkedFrame, monthBarSeries, monthlyTrades, monthsBetween } from './shared';
 import { marketMove } from '../checklist/monthly';
@@ -26,6 +27,8 @@ export default function MarketTrend({ data }: { data: AppData }) {
   const mk = data.market.markets[m];
   const mName = data.meta.markets[m].name;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
+  const [trendView, setTrendView] = useCardView();
+  const [qView, setQView] = useCardView();
 
   const buys = trades.filter((t) => t.side === 'Buy');
   const sells = trades.filter((t) => t.side === 'Sell');
@@ -36,6 +39,25 @@ export default function MarketTrend({ data }: { data: AppData }) {
   const roseS = shareOf(sells, (t) => t.checks.markets?.[m]?.up_3m ?? null, w);
 
   const banner = fellB.pct == null ? 'No buys in this view' : `${pct0(fellB.pct)} of buys followed a market fall (normal ${pct0(upNormal == null ? null : 100 - upNormal)})`;
+
+  // one row per month: market move, market vs 3 months before (at month end), our trades
+  const monthRows = useMemo(() => {
+    const dates = data.market.dates;
+    const last = dates[dates.length - 1];
+    const [from, to] = yearWindow(filters.year, START, last);
+    const mt = monthlyTrades(trades, w, amountOf);
+    return monthsBetween(START, last)
+      .filter((k) => k >= from.slice(0, 7) && k <= to.slice(0, 7))
+      .map((k) => {
+        const [y, mo] = k.split('-').map(Number);
+        let j = -1;
+        for (let i = dates.length - 1; i >= 0; i--) if (dates[i].startsWith(k)) { j = i; break; }
+        const a = j >= 63 ? mk.close[j - 63] : null;
+        const b = j >= 0 ? mk.close[j] : null;
+        const mm = mt.get(k);
+        return { k, y, mo, move: marketMove(data.market, m, y, mo), falling: a != null && b != null ? b < a : null, buyN: mm?.buyN ?? 0, sellN: mm?.sellN ?? 0, buyV: mm?.buyV ?? 0, sellV: mm?.sellV ?? 0, buyAmt: mm?.buyAmt ?? 0, sellAmt: mm?.sellAmt ?? 0 };
+      });
+  }, [data.market, mk, m, trades, w, amountOf, filters.year]);
 
   const option = useMemo(() => {
     const idx = data.market.dates.findIndex((d) => d >= START);
@@ -52,12 +74,13 @@ export default function MarketTrend({ data }: { data: AppData }) {
     const last = dates[dates.length - 1];
     const months = monthsBetween(START, last);
     const mt = monthlyTrades(trades, w, amountOf);
-    const { frame, height } = linkedFrame({ first: START, last, zoom: yearWindow(filters.year, START, last), narrow, topH: narrow ? 180 : 230, botH: narrow ? 90 : 110, fmtBottom: fmt });
+    const { frame, height, top2 } = linkedFrame({ first: START, last, zoom: yearWindow(filters.year, START, last), narrow, topH: narrow ? 180 : 230, botH: narrow ? 90 : 110, fmtBottom: fmt });
     const color = MARKET_COLOR[m];
     return {
       height,
       option: {
         ...frame,
+        graphic: [panelLabel(mName, narrow ? 44 : 56, 40), panelLabel('Our trades per month', narrow ? 44 : 56, top2)],
         legend: { data: [mName, 'Market falling', 'Buys', 'Sells'], type: narrow ? 'scroll' : 'plain' },
         tooltip: htmlTooltip((p) => {
           const arr = p as { axisValue: number | string }[];
@@ -66,18 +89,19 @@ export default function MarketTrend({ data }: { data: AppData }) {
           const k = d.slice(0, 7);
           const [y, mo] = k.split('-').map(Number);
           const i = dates.findIndex((x) => x >= d);
-          const v = i >= 0 ? close[i] : null;
           const mm = mt.get(k);
+          const mv = marketMove(data.market, m, y, mo);
+          const bn = mm?.buyN ?? 0;
+          const sn = mm?.sellN ?? 0;
+          const f = i >= 0 ? fell(i) : null;
           return {
             title: `${MONTHS_LONG[mo - 1]} ${y}`,
             color,
+            lead: `${mName} ${mv == null ? 'had no full month of prices' : `${mv >= 0 ? 'rose' : 'fell'} ${Math.abs(mv).toFixed(1)}%`}. We made ${bn} buy${bn === 1 ? '' : 's'} and ${sn} sell${sn === 1 ? '' : 's'}.`,
             rows: [
-              { label: `${mName} that month`, value: move(marketMove(data.market, m, y, mo)), color },
-              ...(v != null ? [{ label: `Level on ${dateLabel(dates[i])}`, value: num(v, 0) }] : []),
-              { label: 'Buys', value: isCount ? num(mm?.buyN ?? 0) : `${mm?.buyN ?? 0} · ${money(mm?.buyAmt ?? 0, filters.ccy)}`, color: C.buy },
-              { label: 'Sells', value: isCount ? num(mm?.sellN ?? 0) : `${mm?.sellN ?? 0} · ${money(mm?.sellAmt ?? 0, filters.ccy)}`, color: C.sell },
+              ...(isCount ? [] : [{ label: 'Bought', value: money(mm?.buyAmt ?? 0, filters.ccy), color: C.buy }, { label: 'Sold', value: money(mm?.sellAmt ?? 0, filters.ccy), color: C.sell }]),
+              ...(f == null ? [] : [{ label: 'Vs 3 months before', value: f ? 'Falling' : 'Rising', color: f ? C.sell : C.smart }]),
             ],
-            note: i >= 0 && fell(i) ? 'Market was lower than 3 months earlier' : undefined,
           };
         }),
         yAxis: [{ type: 'value', gridIndex: 0, scale: true, splitNumber: 4, axisLabel: { formatter: (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(0)}K` : String(x)) } }, frame.yAxisBottom],
@@ -105,32 +129,91 @@ export default function MarketTrend({ data }: { data: AppData }) {
     { key: 'fell', label: 'Market had fallen (3 months before)', buy: fellB.pct, sell: fellS.pct, buyNormal: upNormal == null ? null : 100 - upNormal, sellNormal: upNormal == null ? null : 100 - upNormal, dimSell: true },
     { key: 'rose', label: 'Market had risen (3 months before)', buy: roseB.pct, sell: roseS.pct, buyNormal: upNormal, sellNormal: upNormal, dimBuy: true },
   ];
+  const shareFor = (key: string, side: 'Buy' | 'Sell') => (key === 'fell' ? (side === 'Buy' ? fellB : fellS) : side === 'Buy' ? roseB : roseS);
+  const normalFor = (key: string) => (key === 'fell' ? (upNormal == null ? null : 100 - upNormal) : upNormal);
   const tip = (r: ButterflyRow, side: 'Buy' | 'Sell'): TipContent => {
-    const sh = r.key === 'fell' ? (side === 'Buy' ? fellB : fellS) : side === 'Buy' ? roseB : roseS;
-    const normal = r.key === 'fell' ? (upNormal == null ? null : 100 - upNormal) : upNormal;
-    const smart = (r.key === 'fell' && side === 'Buy') || (r.key === 'rose' && side === 'Sell');
+    const sh = shareFor(r.key, side);
+    const normal = normalFor(r.key);
+    const word = side === 'Buy' ? 'buys' : 'sells';
+    const cond = `${mName} was ${r.key === 'fell' ? 'lower' : 'higher'} than 3 months before`;
+    const cant = sh.tooNew + sh.noData;
     return {
       title: `${side === 'Buy' ? 'Bought' : 'Sold'} after the market had ${r.key === 'fell' ? 'fallen' : 'risen'}`,
       color: side === 'Buy' ? C.buy : C.sell,
+      lead: isCount
+        ? `${sh.yesCount} of ${sh.totalCount} ${word} came when ${cond}. On a normal day that's true ${pct0(normal)} of the time.`
+        : `${pct0(sh.pct)} of the money we ${side === 'Buy' ? 'bought' : 'sold'} went through when ${cond}. Normal day: ${pct0(normal)}.`,
       rows: [
-        { label: 'Trades', value: `${sh.yesCount} of ${sh.totalCount} ${side === 'Buy' ? 'buys' : 'sells'}`, color: side === 'Buy' ? C.buy : C.sell },
-        { label: isCount ? 'Share' : 'Share (by amount)', value: pct1(sh.pct) },
+        { label: side === 'Buy' ? 'Buys' : 'Sells', value: pct1(sh.pct), color: side === 'Buy' ? C.buy : C.sell },
         { label: 'Normal day', value: pct1(normal), color: C.ink },
+        ...(cant ? [{ label: `${cant} trade${cant === 1 ? '' : 's'} couldn't be checked`, muted: true }] : []),
       ],
-      note: smart ? plainLine(side, sh.pct, normal, r.key === 'fell' ? 'the market had fallen (well-timed)' : 'the market had risen (well-timed)') : plainLine(side, sh.pct, normal, `the market had ${r.key === 'fell' ? 'fallen' : 'risen'}`),
     };
   };
+  const questions = [
+    { key: 'fell', side: 'Buy' as const, q: 'Bought after the market had fallen', good: true },
+    { key: 'rose', side: 'Sell' as const, q: 'Sold after the market had risen', good: true },
+    { key: 'rose', side: 'Buy' as const, q: 'Bought after the market had risen', good: false },
+    { key: 'fell', side: 'Sell' as const, q: 'Sold after the market had fallen', good: false },
+  ].map((x) => ({ ...x, sh: shareFor(x.key, x.side), normal: normalFor(x.key) }));
+  const amt = (v: number) => (isCount ? num(v) : money(v, filters.ccy));
+  const maxMonth = Math.max(1, ...monthRows.map((r) => Math.max(r.buyV, r.sellV)));
 
   return (
     <div>
       <AnswerBanner tab="mood" text={banner} />
       <Card className="mb-4">
-        <CardHeader icon={TrendingUp} title={`${mName} and our trades`} subtitle="Rose tint = market lower than 3 months before" accent={MARKET_COLOR[m]} />
-        <EChart option={option.option} height={option.height} ariaLabel="Market level with monthly buys and sells" />
+        <CardHeader icon={TrendingUp} title={`${mName} and our trades`} subtitle="Rose tint = market lower than 3 months before" accent={MARKET_COLOR[m]} right={<CardViewToggle value={trendView} onChange={setTrendView} />} />
+        <ChartOrTable
+          view={trendView}
+          minHeight={option.height}
+          chart={<EChart option={option.option} height={option.height} ariaLabel="Market level with monthly buys and sells" />}
+          table={
+            <DataTable
+              ariaLabel={`${mName} and our trades by month`}
+              rows={monthRows}
+              rowKey={(r) => r.k}
+              initialSort={{ key: 'month', dir: -1 }}
+              columns={[
+                { key: 'month', header: 'Month', sort: (r) => r.k, cell: (r) => <span className="tnum whitespace-nowrap font-semibold text-ink">{MONTHS[r.mo - 1]} {r.y}</span>, total: <span className="font-bold">Total</span> },
+                { key: 'move', header: 'Market move that month', info: `How much ${mName} rose or fell from the start to the end of the month`, align: 'right', sort: (r) => r.move, cell: (r) => <Num main={move(r.move)} color={r.move == null ? C.slate : r.move >= 0 ? '#15803D' : '#B91C1C'} /> },
+                { key: 'trend', header: 'Market vs 3 months before', info: `At month end: was ${mName} lower (falling) or higher (rising) than 3 months earlier?`, sort: (r) => (r.falling == null ? null : r.falling ? 1 : 0), cell: (r) => (r.falling == null ? <span className="text-grey">—</span> : <TChip tone={r.falling ? 'sell' : 'good'}>{r.falling ? 'Falling' : 'Rising'}</TChip>) },
+                { key: 'buys', header: 'Buys', align: 'right', sort: (r) => r.buyV, bar: { value: (r) => r.buyV, max: maxMonth, color: C.buy }, cell: (r) => <span className="tnum">{r.buyV ? amt(r.buyV) : '—'}</span>, total: <span className="tnum font-bold">{amt(monthRows.reduce((a, r) => a + r.buyV, 0))}</span> },
+                { key: 'sells', header: 'Sells', align: 'right', sort: (r) => r.sellV, bar: { value: (r) => r.sellV, max: maxMonth, color: C.sell }, cell: (r) => <span className="tnum">{r.sellV ? amt(r.sellV) : '—'}</span>, total: <span className="tnum font-bold">{amt(monthRows.reduce((a, r) => a + r.sellV, 0))}</span> },
+              ]}
+            />
+          }
+        />
       </Card>
       <Card>
-        <CardHeader icon={Scale} title="Did we buy after falls and sell after rises?" subtitle="Bright bars = the well-timed move · dark tick = normal day" accent={C.vix} />
-        <Butterfly rows={rows} max={100} fmt={pct0} tip={tip} compact height={narrow ? 150 : 140} ariaLabel="Buys after market falls and sells after market rises" />
+        <CardHeader icon={Scale} title="Did we buy after falls and sell after rises?" subtitle="Bright bars = the well-timed move · dark tick = normal day" accent={C.vix} right={<CardViewToggle value={qView} onChange={setQView} />} />
+        <ChartOrTable
+          view={qView}
+          minHeight={180}
+          chart={<Butterfly rows={rows} max={100} fmt={pct0} tip={tip} compact ariaLabel="Buys after market falls and sells after market rises" />}
+          table={
+            <DataTable
+              ariaLabel="Did we buy after falls and sell after rises?"
+              rows={questions}
+              rowKey={(r) => r.q}
+              columns={[
+                { key: 'q', header: 'Question', cell: (r) => <span className="font-semibold" style={{ color: r.side === 'Buy' ? '#047857' : '#BE123C' }}>{r.q}</span> },
+                {
+                  key: 'ours',
+                  header: 'Our trades',
+                  info: `Share of our ${isCount ? 'trades' : 'money'} where this was true. Green = better timed than a normal day`,
+                  align: 'right',
+                  bar: { value: (r) => r.sh.pct, max: 100, color: (r) => (r.side === 'Buy' ? C.buy : C.sell) },
+                  cell: (r) => {
+                    const better = r.sh.pct == null || r.normal == null ? null : r.good ? r.sh.pct > r.normal : r.sh.pct < r.normal;
+                    return <Num main={pct1(r.sh.pct)} sub={`${r.sh.yesCount} of ${r.sh.totalCount}`} color={better == null ? C.ink : better ? '#15803D' : '#B91C1C'} />;
+                  },
+                },
+                { key: 'normal', header: 'Normal day', info: `Share of all trading days when ${mName} was in that state`, align: 'right', cell: (r) => <Num main={pct1(r.normal)} color={C.slate} /> },
+              ]}
+            />
+          }
+        />
       </Card>
     </div>
   );

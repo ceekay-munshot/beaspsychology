@@ -10,8 +10,10 @@ import { Card, CardHeader } from '../../components/ui/Card';
 import { AnswerBanner } from '../../components/ui/Banner';
 import { Segmented } from '../../components/ui/Controls';
 import { Combobox } from '../../components/ui/Combobox';
+import { CardViewToggle, useCardView } from '../../components/ui/ViewSwitch';
+import { DataTable, Num, Chip as TChip, LABEL_TONE, type Tone } from '../../components/ui/DataTable';
 import { EChart } from '../../components/charts/EChart';
-import { htmlTooltip } from '../../lib/echartsTheme';
+import { htmlTooltip, panelLabel } from '../../lib/echartsTheme';
 import type { TipRow } from '../../components/charts/ChartBase';
 
 type Metric = 'pe' | 'pb';
@@ -56,6 +58,7 @@ export default function StockByStock({ data }: { data: AppData }) {
   }, [current]);
 
   const [metric, setMetric] = useState<Metric>('pe');
+  const [view, setView] = useCardView();
   const [span, setSpan] = useState<Span>('3y');
 
   const mine = useMemo(() => trades.filter((t) => t.company === current), [trades, current]);
@@ -97,9 +100,18 @@ export default function StockByStock({ data }: { data: AppData }) {
                 <button aria-label="Next stock" onClick={() => step(1)} className="grid h-9 w-9 place-items-center rounded-xl border border-black/10 bg-white text-slate-600 shadow-sm hover:border-brand/40">
                   <ChevronRight size={16} />
                 </button>
+                <span className="ml-1">
+                  <CardViewToggle value={view} onChange={setView} />
+                </span>
               </div>
             }
           />
+          {view === 'table' ? (
+            <div style={{ minHeight: 480 }}>
+              <StockTradesTable trades={mine} market={m} ccy={filters.ccy} />
+            </div>
+          ) : (
+          <>
           <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
             <span className="text-label font-semibold uppercase tracking-wide text-grey">Price tag</span>
             <Segmented<Metric> ariaLabel="Price tag or price-to-book" value={metric} onChange={setMetric} options={[{ value: 'pe', label: 'Price tag (P/E)' }, { value: 'pb', label: 'Price-to-book (P/B)' }]} />
@@ -112,7 +124,9 @@ export default function StockByStock({ data }: { data: AppData }) {
               <Loader2 className="animate-spin" />
             </div>
           ) : (
-            <StockChart file={file} trades={mine} market={m} metric={metric} span={span} year={filters.year} ccy={filters.ccy} />
+            <StockChart file={file} trades={mine} market={m} metric={metric} span={span} year={filters.year} ccy={filters.ccy} name={name} />
+          )}
+          </>
           )}
         </Card>
 
@@ -248,7 +262,7 @@ function AfterSold({ sells }: { sells: Trade[] }) {
   );
 }
 
-function StockChart({ file, trades, market, metric, span, year, ccy }: { file: StockFile; trades: Trade[]; market: 'smallcap250' | 'nifty50' | 'midcap150'; metric: Metric; span: Span; year: 'all' | number; ccy: 'inr' | 'usd' }) {
+function StockChart({ file, trades, market, metric, span, year, ccy, name }: { file: StockFile; trades: Trade[]; market: 'smallcap250' | 'nifty50' | 'midcap150'; metric: Metric; span: Span; year: 'all' | number; ccy: 'inr' | 'usd'; name: string }) {
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
   const option = useMemo(() => {
     const d = file.daily;
@@ -317,40 +331,39 @@ function StockChart({ file, trades, market, metric, span, year, ccy }: { file: S
         const date = pr?.value?.[0] ?? (arr[0] ? new Date(arr[0].axisValue).toISOString().slice(0, 10) : '');
         if (!date) return null;
         const i = d.dates.indexOf(date);
-        const rows: TipRow[] = [];
-        if (i >= 0) {
-          rows.push({ label: 'Price', value: inr(d.close[i]), color: C.slate });
-          rows.push({ label: '100-day average', value: inr(d.avg100[i]), color: C.midcap150 });
-          rows.push({ label: '200-day average', value: inr(d.avg200[i]), color: C.violet });
-        }
         let k = -1;
         for (let j = 0; j < val.length && val[j][0] <= date; j++) k = j;
-        if (k >= 0) rows.push({ label: `${metricName} · ${avgName}`, value: `${val[k][1].toFixed(1)} · ${val[k][ai] == null ? 'too new' : (val[k][ai] as number).toFixed(1)}`, color: C.ink });
+        const tagRow: TipRow | null = k >= 0 ? { label: metric === 'pe' ? 'Price tag (P/E)' : 'Price-to-book (P/B)', value: `${val[k][1].toFixed(1)} · usual ${val[k][ai] == null ? 'too new' : (val[k][ai] as number).toFixed(1)}` } : null;
         const ts = byDate.get(date) ?? [];
-        for (const t of ts) {
+        if (ts.length) {
+          const t = ts[0];
           const lab = t.label[market];
-          rows.push({ label: `${t.side === 'Buy' ? 'Bought' : 'Sold'} · ${lab.text}`, heading: true });
-          rows.push({ label: 'Quantity', value: num(t.qty) });
-          rows.push({ label: 'Amount', value: money(ccy === 'usd' ? t.value_usd : t.value_inr, ccy), color: t.side === 'Buy' ? C.buy : C.sell });
-          rows.push({ label: 'Price paid', value: inr(t.avg_price) });
-          if (narrow) {
-            rows.push({ label: 'Good signs', value: `✓ ${lab.met.length} · ✗ ${lab.missed.length}`, color: C.smart });
-          } else {
-            for (const s of lab.met.slice(0, 4)) rows.push({ label: `✓ ${s}`, color: C.smart });
-            for (const s of lab.missed.slice(0, 4)) rows.push({ label: `✗ ${s}`, color: C.risky });
-          }
-          for (const h of ['3m', '6m', '12m'] as const) {
-            const a = t.checks.after[h];
-            if (a) rows.push({ label: `${h.replace('m', '')} months later`, value: `${signed(a.stock, 0)} · market ${signed(a.markets[market]?.change ?? null, 0)}`, muted: true });
-          }
-          for (const g of t.tags) rows.push({ label: g.text, color: C.pink });
+          const a6 = t.checks.after['6m'];
+          const vs = t.checks.above_100d;
+          const more = ts.length > 1 ? ` (+${ts.length - 1} more trade that day)` : '';
+          return {
+            title: `${name} · ${dateLabel(date)}`,
+            color: t.side === 'Buy' ? C.buy : C.sell,
+            lead: `${t.side === 'Buy' ? 'Bought' : 'Sold'} ${num(t.qty)} shares at ${inr(t.avg_price)} (${money(ccy === 'usd' ? t.value_usd : t.value_inr, ccy)}). ${lab.text}${lab.answerable ? `: ${lab.met.length} of ${lab.answerable} good signs` : ''}.${more}`,
+            rows: [
+              { label: '6 months later', value: a6 ? `${signed(a6.stock, 0)} · market ${signed(a6.markets[market]?.change ?? null, 0)}` : 'Too recent', color: a6 ? (a6.markets[market]?.beat_market ?? 0) >= 0 ? C.smart : C.risky : C.na },
+              ...(vs?.value != null && vs.close && vs.avg ? [{ label: 'vs 100-day average', value: `${vs.value ? 'Above' : 'Below'} by ${Math.abs((vs.close / vs.avg - 1) * 100).toFixed(0)}%`, color: C.midcap150 }] : []),
+              ...(tagRow ? [tagRow] : []),
+            ],
+          };
         }
-        const side = ts[0]?.side;
+        if (i < 0) return null;
+        const c = d.close[i];
+        const a1 = d.avg100[i];
         return {
-          title: dateLabel(date),
-          color: side === 'Buy' ? C.buy : side === 'Sell' ? C.sell : C.slate,
-          rows,
-          note: ts.length ? undefined : 'Hover a ▲ or ▼ to see a trade',
+          title: `${name} · ${dateLabel(date)}`,
+          color: C.slate,
+          lead: c != null && a1 != null ? `Price ${inr(c)}, ${c > a1 ? 'above' : 'below'} its 100-day average.` : `Price ${inr(c)}.`,
+          rows: [
+            { label: '100-day average', value: inr(a1), color: C.midcap150 },
+            { label: '200-day average', value: inr(d.avg200[i]), color: C.violet },
+            ...(tagRow ? [tagRow] : []),
+          ],
         };
       }),
       xAxis: [
@@ -405,8 +418,10 @@ function StockChart({ file, trades, market, metric, span, year, ccy }: { file: S
         { name: 'Pricey', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: [], itemStyle: { color: `${X.pricey}80` }, lineStyle: { width: 0 } },
         { name: 'Cheap', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: [], itemStyle: { color: `${X.cheap}80` }, lineStyle: { width: 0 } },
       ],
-      graphic:
-        !val.length || !hasAvg
+      graphic: [
+        panelLabel('Price', 56, pTop),
+        panelLabel(metricName, 56, sTop),
+        ...(!val.length || !hasAvg
           ? [
               {
                 type: 'text',
@@ -416,10 +431,71 @@ function StockChart({ file, trades, market, metric, span, year, ccy }: { file: S
                 z: 20,
               },
             ]
-          : [],
+          : []),
+      ],
     };
-  }, [file, trades, market, metric, span, year, ccy, narrow]);
+  }, [file, trades, market, metric, span, year, ccy, narrow, name]);
 
   const height = (narrow ? 210 : 270) + (narrow ? 84 : 100) + 44 + 44 + 40;
   return <EChart option={option} height={height} ariaLabel="Price chart with trades and price tag" />;
+}
+
+/** Table view: one row per trade in the picked stock. */
+function StockTradesTable({ trades, market, ccy }: { trades: Trade[]; market: 'smallcap250' | 'nifty50' | 'midcap150'; ccy: 'inr' | 'usd' }) {
+  const toneFor = (good: boolean | null): Tone => (good == null ? 'na' : good ? 'good' : 'bad');
+  const avgChip = (t: Trade, c: Trade['checks']['above_100d']) => {
+    if (!c || c.value == null || !c.close || !c.avg) return <TChip tone="na">Too new</TChip>;
+    const pct = (c.close / c.avg - 1) * 100;
+    const good = t.side === 'Buy' ? !c.value : c.value;
+    return <TChip tone={toneFor(good)}>{`${c.value ? 'Above' : 'Below'} ${Math.abs(pct).toFixed(0)}%`}</TChip>;
+  };
+  return (
+    <DataTable
+      ariaLabel="Trades in this stock"
+      rows={trades}
+      rowKey={(t) => t.id}
+      initialSort={{ key: 'date', dir: -1 }}
+      columns={[
+        { key: 'date', header: 'Date', sort: (t) => t.trade_date, cell: (t) => <span className="tnum whitespace-nowrap text-slate-600">{dateLabel(t.trade_date)}</span> },
+        { key: 'side', header: 'Buy/Sell', sort: (t) => t.side, cell: (t) => <TChip tone={t.side === 'Buy' ? 'buy' : 'sell'} solid>{t.side}</TChip> },
+        { key: 'qty', header: 'Qty', align: 'right', sort: (t) => t.qty, cell: (t) => <span className="tnum">{num(t.qty)}</span> },
+        { key: 'price', header: 'Price', align: 'right', sort: (t) => t.avg_price, cell: (t) => <span className="tnum">{inr(t.avg_price)}</span> },
+        { key: 'a100', header: 'vs 100-day avg', info: 'Trade-day price compared with its 100-day average price', cell: (t) => avgChip(t, t.checks.above_100d) },
+        { key: 'a200', header: 'vs 200-day avg', info: 'Trade-day price compared with its 200-day average price', cell: (t) => avgChip(t, t.checks.above_200d) },
+        {
+          key: 'pe',
+          header: 'Price tag (P/E)',
+          info: 'P/E compared with its own 3-year average (5-year if 3-year is missing)',
+          cell: (t) => {
+            const c = t.checks.pe_vs_3y?.value != null ? t.checks.pe_vs_3y : t.checks.pe_vs_5y;
+            if (!c || c.value == null) return <TChip tone="na">Too new</TChip>;
+            return <TChip tone={toneFor(t.side === 'Buy' ? !c.value : c.value)}>{c.value ? 'Pricier than usual' : 'Cheaper than usual'}</TChip>;
+          },
+        },
+        {
+          key: 'vix',
+          header: 'Fear meter',
+          info: 'India VIX on the trade day: above 15 = scared, 15 or below = calm',
+          cell: (t) => {
+            const v = t.checks.vix_above_15?.value;
+            if (v == null) return <TChip tone="na">—</TChip>;
+            return <TChip tone={toneFor(t.side === 'Buy' ? v : !v)}>{`${v ? 'Scared' : 'Calm'} ${t.checks.vix?.toFixed(0) ?? ''}`}</TChip>;
+          },
+        },
+        { key: 'label', header: 'Label', sort: (t) => t.label[market].score ?? -1, cell: (t) => <TChip tone={LABEL_TONE[t.label[market].label]}>{t.label[market].text}</TChip> },
+        {
+          key: 'after',
+          header: '6 m vs market',
+          info: 'Stock move minus market move in the 6 months after the trade',
+          align: 'right',
+          sort: (t) => t.checks.after['6m']?.markets[market]?.beat_market ?? null,
+          cell: (t) => {
+            const b = t.checks.after['6m']?.markets[market]?.beat_market;
+            return b == null ? <span className="text-grey">Too recent</span> : <Num main={signed(b, 0)} color={b >= 0 ? '#15803D' : '#B91C1C'} />;
+          },
+        },
+      ]}
+      empty={ccy ? 'No trades in this stock for these filters' : ''}
+    />
+  );
 }

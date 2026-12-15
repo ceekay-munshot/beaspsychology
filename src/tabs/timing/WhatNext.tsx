@@ -10,15 +10,16 @@ import { AnswerBanner, Chip, ChipStrip } from '../../components/ui/Banner';
 import { Segmented } from '../../components/ui/Controls';
 import { EChart } from '../../components/charts/EChart';
 import { htmlTooltip, focusSeries } from '../../lib/echartsTheme';
-import type { TipRow } from '../../components/charts/ChartBase';
+import { DataTable, Num, Chip as TChip, type Tone } from '../../components/ui/DataTable';
+import { CardViewToggle, ChartOrTable, useCardView } from '../../components/ui/ViewSwitch';
 
 const H_LABEL: Record<HorizonKey, string> = { '3m': '3 months', '6m': '6 months', '12m': '12 months' };
-const BUCKETS = [
-  { key: 'b20', label: 'More than 20% behind', short: '>20% behind', color: C.risky, test: (v: number) => v < -20 },
-  { key: 'b5', label: '5–20% behind', short: '5–20% behind', color: X.redSoft, test: (v: number) => v >= -20 && v < -5 },
-  { key: 'eq', label: 'About the same (±5%)', short: 'About the same', color: C.mixed, test: (v: number) => v >= -5 && v <= 5 },
-  { key: 'a5', label: '5–20% ahead', short: '5–20% ahead', color: X.greenSoft, test: (v: number) => v > 5 && v <= 20 },
-  { key: 'a20', label: 'More than 20% ahead', short: '>20% ahead', color: C.smart, test: (v: number) => v > 20 },
+const BUCKETS: { key: string; label: string; short: string; color: string; tone: Tone; say: string; test: (v: number) => boolean }[] = [
+  { key: 'b20', label: 'Lost to market by 20%+', short: 'Lost by 20%+', color: C.risky, tone: 'bad', say: 'trailed {m} by more than 20%', test: (v: number) => v < -20 },
+  { key: 'b5', label: 'Lost by 5–20%', short: 'Lost by 5–20%', color: X.redSoft, tone: 'bad', say: 'trailed {m} by 5–20%', test: (v: number) => v >= -20 && v < -5 },
+  { key: 'eq', label: 'About the same', short: 'About the same', color: C.mixed, tone: 'mixed', say: 'moved within 5% of {m}', test: (v: number) => v >= -5 && v <= 5 },
+  { key: 'a5', label: 'Beat by 5–20%', short: 'Beat by 5–20%', color: X.greenSoft, tone: 'good', say: 'beat {m} by 5–20%', test: (v: number) => v > 5 && v <= 20 },
+  { key: 'a20', label: 'Beat by 20%+', short: 'Beat by 20%+', color: C.smart, tone: 'good', say: 'beat {m} by more than 20%', test: (v: number) => v > 20 },
 ];
 
 export default function WhatNext({ data }: { data: AppData }) {
@@ -26,7 +27,10 @@ export default function WhatNext({ data }: { data: AppData }) {
   const { navigate } = useAppState();
   const [h, setH] = useState<HorizonKey>('6m');
   const [table, setTable] = useState<'buys' | 'sells'>('buys');
+  const [buyView, setBuyView] = useCardView();
+  const [sellView, setSellView] = useCardView();
   const m = filters.market;
+  const mName = data.meta.markets[m].name;
   const isCount = filters.measure === 'count';
   const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
   const w = useCallback((t: Trade) => (isCount ? 1 : amountOf(t)), [isCount, amountOf]);
@@ -56,20 +60,16 @@ export default function WhatNext({ data }: { data: AppData }) {
         const b = BUCKETS[q.dataIndex];
         const list = groups[q.dataIndex];
         const v = list.reduce((a, t) => a + w(t), 0);
+        const big = [...list].sort((a, c) => amountOf(c) - amountOf(a))[0];
         return {
-          title: `Beat the market by: ${b.label}`,
+          title: b.label,
           color: b.color === X.redSoft ? C.risky : b.color === X.greenSoft ? C.smart : b.color,
+          lead: `${list.length} of ${buys.length} buys ${b.say.replace('{m}', mName)} in the ${H_LABEL[h]} after.`,
           rows: [
-            { label: 'Buys', value: `${list.length} of ${buys.length}`, color: C.buy },
-            { label: isCount ? 'Share' : 'Share (by amount)', value: pct1(tot ? (v / tot) * 100 : null) },
+            { label: isCount ? 'Share' : 'Share of money', value: pct1(tot ? (v / tot) * 100 : null), color: C.buy },
             ...(isCount ? [] : [{ label: 'Amount', value: money(v, filters.ccy) }]),
-            ...(list.length ? [{ label: 'Examples', heading: true } as TipRow] : []),
-            ...[...list]
-              .sort((a, c) => amountOf(c) - amountOf(a))
-              .slice(0, 5)
-              .map((t) => ({ label: `${t.name} · ${dateLabel(t.trade_date)}`, value: signed(beat(t), 0), color: b.color })),
+            ...(big ? [{ label: `Biggest: ${big.name}`, value: `${signed(beat(big), 0)} vs market` }] : []),
           ],
-          note: `Stock move minus ${data.meta.markets[m].name} move, ${H_LABEL[h]} after buying`,
         };
       }, 'item'),
       xAxis: { type: 'category', data: BUCKETS.map((b) => b.short), axisLabel: { interval: 0, fontSize: 11, width: narrow ? 52 : 72, overflow: 'break', lineHeight: 13 } },
@@ -90,6 +90,7 @@ export default function WhatNext({ data }: { data: AppData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buys, h, m, w, isCount, filters.ccy, narrow]);
 
+  const t0 = (t: Trade) => t.checks.after[h]!.stock;
   const sellOption = useMemo(() => {
     const years = [...new Set(sells.map((t) => t.year))].sort();
     const fell = years.map((y) => sells.filter((t) => t.year === y && t.checks.after[h]!.stock < 0));
@@ -103,19 +104,15 @@ export default function WhatNext({ data }: { data: AppData }) {
         const good = q.seriesName.startsWith('It fell');
         const list = (good ? fell : rose)[q.dataIndex];
         const all = [...fell[q.dataIndex], ...rose[q.dataIndex]];
+        const big = [...list].sort((a, c) => amountOf(c) - amountOf(a))[0];
         return {
-          title: `${years[q.dataIndex]} · ${q.seriesName}`,
+          title: `${years[q.dataIndex]} · ${good ? 'It fell after we sold' : 'It kept rising after we sold'}`,
           color: good ? C.smart : C.risky,
+          lead: `${list.length} of ${all.length} stocks we sold in ${years[q.dataIndex]} ${good ? 'fell' : 'kept rising'} in the next ${H_LABEL[h]}.`,
           rows: [
-            { label: 'Sells', value: `${list.length} of ${all.length}`, color: C.sell },
-            { label: isCount ? 'Share' : 'Share (by amount)', value: pct1(sum(all) ? (sum(list) / sum(all)) * 100 : null) },
-            ...(list.length ? [{ label: 'Examples', heading: true } as TipRow] : []),
-            ...[...list]
-              .sort((a, c) => amountOf(c) - amountOf(a))
-              .slice(0, 5)
-              .map((t) => ({ label: `${t.name} · ${dateLabel(t.trade_date)}`, value: signed(t.checks.after[h]!.stock, 0), color: good ? C.smart : C.risky })),
+            { label: isCount ? 'Share' : 'Share of money', value: pct1(sum(all) ? (sum(list) / sum(all)) * 100 : null), color: C.sell },
+            ...(big ? [{ label: `Biggest: ${big.name}`, value: signed(t0(big), 0) }] : []),
           ],
-          note: `Stock move in the ${H_LABEL[h]} after we sold`,
         };
       }, 'item'),
       xAxis: { type: 'category', data: years.map(String) },
@@ -127,6 +124,33 @@ export default function WhatNext({ data }: { data: AppData }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sells, h, w, isCount, filters.ccy]);
+
+  const bucketRows = useMemo(() => {
+    const tot = buys.reduce((a, t) => a + w(t), 0);
+    return BUCKETS.map((b) => {
+      const list = buys.filter((t) => b.test(beat(t) as number));
+      const v = list.reduce((a, t) => a + w(t), 0);
+      const names: string[] = [];
+      for (const t of [...list].sort((a, c) => amountOf(c) - amountOf(a))) {
+        if (!names.includes(t.name)) names.push(t.name);
+        if (names.length === 3) break;
+      }
+      return { b, n: list.length, v, pct: tot ? (v / tot) * 100 : null, names };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buys, h, m, w, amountOf]);
+  const sellRows = useMemo(() => {
+    const years = [...new Set(sells.map((t) => t.year))].sort();
+    return years.map((y) => {
+      const l = sells.filter((t) => t.year === y);
+      const fell = l.filter((t) => t0(t) < 0);
+      const sum = (x: Trade[]) => x.reduce((a, t) => a + w(t), 0);
+      return { year: y, all: l, fell, rose: l.filter((t) => t0(t) >= 0), fellPct: sum(l) ? (sum(fell) / sum(l)) * 100 : null, typical: weightedMedian(l.map((t) => ({ v: t0(t), w: w(t) }))) };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sells, h, w]);
+  const amt = (v: number) => (isCount ? num(v) : money(v, filters.ccy));
+  const sumW = (l: Trade[]) => l.reduce((a, t) => a + w(t), 0);
 
   // each stock appears once (its single best or worst trade); the rest are counted as "+N more trades"
   const top = (list: Trade[], key: (t: Trade) => number, dir: 1 | -1) => {
@@ -177,11 +201,33 @@ export default function WhatNext({ data }: { data: AppData }) {
           <CardHeader
             icon={ShoppingBag}
             title="After we bought"
-            subtitle={`Beat ${data.meta.markets[m].name} by, ${H_LABEL[h]} later`}
+            subtitle={`Vs ${mName}, ${H_LABEL[h]} later`}
             accent={C.buy}
-            right={<Chip icon={FastForward} value={signed(medBeat, 1)} label="median" color={medBeat != null && medBeat >= 0 ? C.smart : C.risky} />}
+            right={
+              <div className="flex items-center gap-2">
+                <Chip icon={FastForward} value={signed(medBeat, 1)} label="typical" color={medBeat != null && medBeat >= 0 ? C.smart : C.risky} />
+                <CardViewToggle value={buyView} onChange={setBuyView} compact />
+              </div>
+            }
           />
-          <EChart option={histOption} height={280} ariaLabel="Buys grouped by how much they beat the market" />
+          <ChartOrTable
+            view={buyView}
+            minHeight={280}
+            chart={<EChart option={histOption} height={280} ariaLabel="Buys grouped by how they did against the market" />}
+            table={
+              <DataTable
+                ariaLabel="After we bought"
+                rows={bucketRows}
+                rowKey={(r) => r.b.key}
+                columns={[
+                  { key: 'res', header: 'Result vs market', info: `Stock move minus ${mName} move, ${H_LABEL[h]} after buying`, cell: (r) => <TChip tone={r.b.tone}>{r.b.label}</TChip>, total: <span className="font-bold">All buys</span> },
+                  { key: 'n', header: 'Buys', align: 'right', sort: (r) => r.v, cell: (r) => <span className="tnum">{amt(isCount ? r.n : r.v)}</span>, total: <span className="tnum font-bold">{amt(sumW(buys))}</span> },
+                  { key: 'pct', header: '%', info: isCount ? 'Share of all buys' : 'Share of money spent on buys', align: 'right', sort: (r) => r.pct, bar: { value: (r) => r.pct, max: 100, color: (r) => r.b.color }, cell: (r) => <Num main={pct1(r.pct)} />, total: <span className="tnum font-bold">100%</span> },
+                  { key: 'ex', header: 'Example stocks', info: 'Up to 3 of the biggest buys in this group', cell: (r) => <span className="block min-w-[220px] text-label text-grey">{r.names.join(', ') || '—'}</span> },
+                ]}
+              />
+            }
+          />
         </Card>
         <Card>
           <CardHeader
@@ -189,9 +235,33 @@ export default function WhatNext({ data }: { data: AppData }) {
             title="After we sold"
             subtitle={`Did it fall in the next ${H_LABEL[h]}?`}
             accent={C.sell}
-            right={<Chip icon={FastForward} value={signed(medAfterSell, 1)} label="median move" color={medAfterSell != null && medAfterSell <= 0 ? C.smart : C.risky} />}
+            right={
+              <div className="flex items-center gap-2">
+                <Chip icon={FastForward} value={signed(medAfterSell, 1)} label="typical move" color={medAfterSell != null && medAfterSell <= 0 ? C.smart : C.risky} />
+                <CardViewToggle value={sellView} onChange={setSellView} compact />
+              </div>
+            }
           />
-          <EChart option={sellOption} height={280} ariaLabel="Sells by year: fell after vs kept rising" />
+          <ChartOrTable
+            view={sellView}
+            minHeight={280}
+            chart={<EChart option={sellOption} height={280} ariaLabel="Sells by year: fell after vs kept rising" />}
+            table={
+              <DataTable
+                ariaLabel="After we sold"
+                rows={sellRows}
+                rowKey={(r) => String(r.year)}
+                initialSort={{ key: 'year', dir: 1 }}
+                columns={[
+                  { key: 'year', header: 'Year', sort: (r) => r.year, cell: (r) => <span className="tnum font-semibold text-ink">{r.year}</span>, total: <span className="font-bold">All</span> },
+                  { key: 'n', header: 'Sells', align: 'right', sort: (r) => sumW(r.all), cell: (r) => <span className="tnum">{amt(sumW(r.all))}</span>, total: <span className="tnum font-bold">{amt(sumW(sells))}</span> },
+                  { key: 'fell', header: 'It fell', info: `The stock was lower ${H_LABEL[h]} after we sold (a good sell)`, align: 'right', sort: (r) => r.fellPct, bar: { value: (r) => r.fellPct, max: 100, color: C.smart }, cell: (r) => <Num main={amt(sumW(r.fell))} sub={pct1(r.fellPct)} color="#15803D" />, total: <span className="tnum font-bold">{amt(sumW(sells.filter((t) => t0(t) < 0)))}</span> },
+                  { key: 'rose', header: 'It kept rising', info: `The stock was higher ${H_LABEL[h]} after we sold (sold early)`, align: 'right', sort: (r) => sumW(r.rose), cell: (r) => <Num main={amt(sumW(r.rose))} color="#B91C1C" />, total: <span className="tnum font-bold">{amt(sumW(sells.filter((t) => t0(t) >= 0)))}</span> },
+                  { key: 'typ', header: 'Typical move after we sold', info: `The middle stock move ${H_LABEL[h]} after selling. Below zero is good`, align: 'right', sort: (r) => r.typical, cell: (r) => <TChip tone={r.typical == null ? 'na' : r.typical <= 0 ? 'good' : 'bad'}>{signed(r.typical, 1)}</TChip>, total: <TChip tone={medAfterSell == null ? 'na' : medAfterSell <= 0 ? 'good' : 'bad'}>{signed(medAfterSell, 1)}</TChip> },
+                ]}
+              />
+            }
+          />
         </Card>
       </div>
 
