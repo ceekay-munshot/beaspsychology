@@ -198,7 +198,7 @@ export default function WhatNext({ data }: { data: AppData }) {
       </ChipStrip>
 
       <div className={`mb-4 grid grid-cols-1 gap-4 ${buyView === 'chart' && sellView === 'chart' ? 'lg:grid-cols-2' : ''}`}>
-        <Card>
+        <Card id="proof-after-bought">
           <CardHeader
             icon={ShoppingBag}
             title="After we bought"
@@ -231,7 +231,7 @@ export default function WhatNext({ data }: { data: AppData }) {
             }
           />
         </Card>
-        <Card>
+        <Card id="proof-after-sold">
           <CardHeader
             icon={HandCoins}
             title="After we sold"
@@ -268,7 +268,7 @@ export default function WhatNext({ data }: { data: AppData }) {
         </Card>
       </div>
 
-      <Card>
+      <Card id="proof-best-worst">
         <CardHeader
           icon={Trophy}
           title="Best and worst calls"

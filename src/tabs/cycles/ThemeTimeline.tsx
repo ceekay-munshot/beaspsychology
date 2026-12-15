@@ -70,7 +70,7 @@ export default function ThemeTimeline({ data }: { data: AppData }) {
         <Chip icon={CheckCircle2} value={num(exited.length)} label="fully sold" color={C.smart} />
         <Chip icon={Hourglass} value={num(stats.length - exited.length)} label="still held" color={C.midcap150} />
       </ChipStrip>
-      <Card>
+      <Card id="proof-sectors">
         <CardHeader icon={GanttChart} title="How long we held each sector" subtitle="Bars = time held · ▲ first buy · ▼ last sell · ★ sector’s highest point" accent="#14B8A6" right={<CardViewToggle value={view} onChange={setView} />} />
         <ChartOrTable
           view={view}

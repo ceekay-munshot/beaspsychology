@@ -47,14 +47,18 @@ export function Card({
   className = '',
   pad = true,
   style,
+  id,
 }: {
   children: ReactNode;
   className?: string;
   pad?: boolean;
   style?: React.CSSProperties;
+  /** lets an insight link jump here ("proof-…") */
+  id?: string;
 }) {
   return (
     <section
+      id={id}
       className={`min-w-0 rounded-2xl border border-black/[0.06] bg-white shadow-card animate-fade-up ${pad ? 'p-4 sm:p-6' : ''} ${className}`}
       style={style}
     >

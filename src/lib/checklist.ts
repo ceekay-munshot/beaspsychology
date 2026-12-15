@@ -164,7 +164,7 @@ export function verdictOf(did: number | null, random: number | null): Verdict | 
   const d = did - random;
   return d >= 5 ? 'better' : d <= -5 ? 'worse' : 'same';
 }
-export const VERDICT_WORDS: Record<Verdict, string> = { better: 'Better than chance', same: 'About the same', worse: 'Worse than chance' };
+export const VERDICT_WORDS: Record<Verdict, string> = { better: 'Real habit', same: 'Just luck', worse: 'Opposite habit' };
 export const VERDICT_ICON: Record<Verdict, string> = { better: '✅', same: '➖', worse: '❌' };
 
 /** Why a trade couldn't be compared, in plain words. */
