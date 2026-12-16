@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Info } from 'lucide-react';
 import { C } from '../../lib/palette';
 import { Hint } from './Controls';
+import { MarkIcon, type MarkKind } from './Mark';
 
 export type Tone = 'good' | 'mixed' | 'bad' | 'neutral' | 'na' | 'buy' | 'sell';
 export const TONE: Record<Tone, string> = { good: C.smart, mixed: C.mixed, bad: C.risky, neutral: C.brand, na: C.na, buy: C.buy, sell: C.sell };
@@ -25,21 +26,16 @@ export function Chip({ tone, children, solid = false }: { tone: Tone; children: 
 }
 
 /** "What it means": a verdict chip with a mark and at most 6 plain words. */
-export type MeaningKind = 'good' | 'bad' | 'same' | 'wait';
-const MEANING: Record<MeaningKind, { tone: Tone; mark: string }> = {
-  good: { tone: 'good', mark: '✅' },
-  bad: { tone: 'bad', mark: '❌' },
-  same: { tone: 'na', mark: '➖' },
-  wait: { tone: 'na', mark: '⏳' },
-};
+export type MeaningKind = MarkKind;
+const MEANING_TONE: Record<MeaningKind, Tone> = { good: 'good', bad: 'bad', same: 'na', wait: 'na' };
 export interface MeaningValue {
   v: MeaningKind;
   text: string;
 }
 export function Meaning({ v, text }: MeaningValue) {
   return (
-    <Chip tone={MEANING[v].tone}>
-      <span aria-hidden>{MEANING[v].mark}</span> {text}
+    <Chip tone={MEANING_TONE[v]}>
+      <MarkIcon kind={v} /> {text}
     </Chip>
   );
 }

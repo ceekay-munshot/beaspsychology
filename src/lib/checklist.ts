@@ -158,14 +158,13 @@ export const SELL_HABITS: Habit[] = [
 ];
 
 export type Verdict = 'better' | 'same' | 'worse';
-/** ✅ Better than chance if we did it ≥5 points more than on a random day; ❌ worse if ≥5 points less. */
+/** Better than chance if we did it ≥5 points more than on a random day; worse if ≥5 points less. */
 export function verdictOf(did: number | null, random: number | null): Verdict | null {
   if (did == null || random == null) return null;
   const d = did - random;
   return d >= 5 ? 'better' : d <= -5 ? 'worse' : 'same';
 }
 export const VERDICT_WORDS: Record<Verdict, string> = { better: 'Real habit', same: 'Just luck', worse: 'Opposite habit' };
-export const VERDICT_ICON: Record<Verdict, string> = { better: '✅', same: '➖', worse: '❌' };
 
 /** Why a trade couldn't be compared, in plain words. */
 export function skipKind(reason: string | undefined): 'new' | 'loss' {

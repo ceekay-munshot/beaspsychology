@@ -248,7 +248,7 @@ function HabitCard({ side, view, setView, model, trades, market, isCount, ccy }:
   );
 }
 
-/** "✅ Real habit: 16 points above luck" / "➖ Just luck, not a habit" / "❌ Opposite: 9 points below luck" */
+/** "Real habit: 16 points above luck" / "Just luck, not a habit" / "Opposite: 9 points below luck" */
 function habitMeaning(r: HabitRow): MeaningValue | null {
   if (!r.verdict || r.did == null || r.random == null) return null;
   const pts = Math.round(Math.abs(r.did - r.random));
