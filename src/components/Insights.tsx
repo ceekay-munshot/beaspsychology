@@ -4,10 +4,9 @@ import { Lightbulb, ArrowRight } from 'lucide-react';
 import type { AppData, Trade } from '../lib/types';
 import { useAppState, useFilteredTrades } from '../lib/state';
 import { TAB_GRADIENT } from '../lib/palette';
-import { buildInsights, type InsightTone } from '../lib/insights';
+import { buildInsights } from '../lib/insights';
 import { useThemeStats, useThemesFile } from '../tabs/cycles/useThemes';
-
-const MARK: Record<InsightTone, string> = { good: '✅', bad: '❌', same: '➖' };
+import { MarkBadge } from './ui/Mark';
 
 export function InsightsPanel({ data }: { data: AppData }) {
   const { trades, filters } = useFilteredTrades(data.trades);
@@ -40,7 +39,12 @@ export function InsightsPanel({ data }: { data: AppData }) {
         </span>
         <div>
           <div className="text-title font-extrabold sm:text-page">What the dashboard tells us</div>
-          <div className="text-body text-white/80">✅ good · ❌ worth fixing · ➖ fact · click any line to see the proof</div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-white/85">
+            <span className="inline-flex items-center gap-1.5"><MarkBadge kind="good" size={16} /> good</span>
+            <span className="inline-flex items-center gap-1.5"><MarkBadge kind="bad" size={16} /> worth fixing</span>
+            <span className="inline-flex items-center gap-1.5"><MarkBadge kind="same" size={16} /> just a fact</span>
+            <span className="text-white/70">Click any line to see the proof</span>
+          </div>
         </div>
       </div>
       <ul className="relative grid grid-cols-1 gap-1.5 lg:grid-cols-2">
@@ -48,11 +52,11 @@ export function InsightsPanel({ data }: { data: AppData }) {
           <li key={it.key}>
             <button
               onClick={() => go(it.tab, it.proof)}
-              className="group flex w-full items-start gap-2 rounded-xl bg-white/10 px-3 py-2 text-left transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="group flex h-full w-full items-start gap-2.5 rounded-xl bg-white/10 px-3 py-2.5 text-left transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              <span aria-hidden className="shrink-0 pt-px">{MARK[it.tone]}</span>
+              <MarkBadge kind={it.tone} />
               <span className="min-w-0 flex-1 text-ctl font-semibold leading-snug">{it.text}</span>
-              <span className="flex shrink-0 items-center gap-1 pt-px text-label font-semibold text-white/80 group-hover:text-white">
+              <span className="flex shrink-0 items-center gap-1 pt-0.5 text-label font-semibold text-white/80 group-hover:text-white">
                 Proof <ArrowRight size={13} />
               </span>
             </button>
@@ -68,7 +72,12 @@ export function InsightsPanel({ data }: { data: AppData }) {
 export function scrollToProof(id: string): boolean {
   const el = document.getElementById(`proof-${id}`);
   if (!el) return false;
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Centre it in the space below the sticky page header; a card taller than that space starts just under it.
+  const below = document.querySelector('[data-sticky-header]')?.getBoundingClientRect().bottom ?? 0;
+  const r = el.getBoundingClientRect();
+  const room = window.innerHeight - below;
+  const gap = r.height > room - 24 ? 12 : (room - r.height) / 2;
+  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - below - gap), behavior: 'smooth' });
   el.classList.remove('proof-flash');
   void el.offsetWidth; // restart the animation
   el.classList.add('proof-flash');
